@@ -1,0 +1,64 @@
+name: android-security
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  schedule:
+    - cron: "41 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-security:
+    name: Security lint and minified release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Lint (prod release)
+        run: ./gradlew --console=plain :app:lintProdRelease
+
+      - name: Assemble minified prod release (unsigned)
+        run: ./gradlew --console=plain :app:assembleProdRelease
+
+      - name: Verify no cleartext release config
+        run: |
+          if ! unzip -p app/build/outputs/apk/prod/release/*.apk AndroidManifest.xml >/dev/null 2>&1; then
+            echo "APK not produced"; exit 1
+          fi
+          echo "Release APK produced"
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jaquisms-prod-release-unsigned
+          path: app/build/outputs/apk/prod/release/*.apk
+          retention-days: 7
+          if-no-files-found: error

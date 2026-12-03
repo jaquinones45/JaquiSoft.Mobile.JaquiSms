@@ -1,0 +1,62 @@
+name: android-ci
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Lint, unit tests and debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build tooling
+        run: ./gradlew --console=plain help
+
+      - name: Lint (dev debug)
+        run: ./gradlew --console=plain :app:lintDevDebug
+
+      - name: Unit tests (dev debug)
+        run: ./gradlew --console=plain :app:testDevDebugUnitTest
+
+      - name: Assemble dev debug APK
+        run: ./gradlew --console=plain :app:assembleDevDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jaquisms-dev-debug
+          path: app/build/outputs/apk/dev/debug/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-*.html
+          retention-days: 7
+          if-no-files-found: ignore
