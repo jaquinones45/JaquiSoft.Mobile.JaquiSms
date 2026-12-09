@@ -33,6 +33,27 @@ No se inventan notas ni versiones: el script toma versión y metadatos del APK r
 
 ## Ejecución
 
+### Comando recomendado (PowerShell)
+
+`scripts/publish-release.mjs` arma todas las banderas por ti: toma la versión de
+`app/build.gradle.kts`, usa `docs/releases/<versión>.es.txt` y `.en.txt`, valida que el APK
+compilado coincida con la versión del proyecto y añade `--use-system-ca` a `NODE_OPTIONS`
+para evitar el error TLS del antivirus.
+
+```powershell
+cd JaquiSoft.Mobile.JaquiSMS
+
+$env:CLOUDFLARE_API_TOKEN = "<token>"
+$env:CLOUDFLARE_ACCOUNT_ID = "<account-id>"
+
+node scripts/publish-release.mjs              # reutiliza el APK ya compilado
+node scripts/publish-release.mjs --build      # recompila y publica
+node scripts/publish-release.mjs --dry-run    # ensayo sin subir nada
+node scripts/publish-release.mjs --help
+```
+
+### Ejecución manual del script base
+
 ```bash
 cd JaquiSoft.Mobile.JaquiSMS
 

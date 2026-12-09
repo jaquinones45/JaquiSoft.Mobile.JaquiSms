@@ -169,6 +169,28 @@ data class DeviceConnectionDto(
     val connectionStatus: String = "UNKNOWN",
     val gatewayState: String = "STOPPED",
     val remoteSmsAvailable: Boolean = false,
+    val presence: DevicePresenceDto? = null,
+    val localConnection: DeviceLocalConnectionDto? = null,
+)
+
+@Serializable
+data class DevicePresenceDto(
+    val source: String? = null,
+    val instanceId: String? = null,
+    val generation: Int? = null,
+    val connectedAt: String? = null,
+    val updatedAt: String? = null,
+)
+
+@Serializable
+data class DeviceLocalConnectionDto(
+    val connectionId: String? = null,
+    val status: String? = null,
+    val protocolVersion: String? = null,
+    val appVersion: String? = null,
+    val connectedAt: String? = null,
+    val lastHeartbeatAt: String? = null,
+    val tokenExpiresAt: String? = null,
 )
 
 @Serializable

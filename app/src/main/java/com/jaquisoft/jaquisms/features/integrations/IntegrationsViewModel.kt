@@ -8,6 +8,7 @@ import com.jaquisoft.jaquisms.core.auth.SessionManager
 import com.jaquisoft.jaquisms.core.deviceauth.DeviceContextManager
 import com.jaquisoft.jaquisms.core.network.auth.ApiResult
 import com.jaquisoft.jaquisms.core.network.auth.AppErrorCode
+import com.jaquisoft.jaquisms.core.network.devices.DeviceConnectionDto
 import com.jaquisoft.jaquisms.data.repository.ApiKeyRepository
 import com.jaquisoft.jaquisms.data.repository.DashboardRepository
 import com.jaquisoft.jaquisms.data.repository.DeviceRepository
@@ -39,7 +40,7 @@ data class IntegrationsUiState(
     val apiBaseUrl: String = "",
     val goToSecret: Boolean = false,
     val testingDeviceId: String? = null,
-    val testResult: String? = null,
+    val testResult: DeviceConnectionDto? = null,
     val features: FeatureFlags? = null,
 ) {
     val selectedDevice: DeviceSummary? get() = devices.firstOrNull { it.id == selectedDeviceId }
@@ -154,7 +155,7 @@ class IntegrationsViewModel @Inject constructor(
             _state.update { it.copy(testingDeviceId = deviceId, testResult = null) }
             when (val result = devices.connection(deviceId)) {
                 is ApiResult.Success -> _state.update {
-                    it.copy(testingDeviceId = null, testResult = result.value.connectionStatus)
+                    it.copy(testingDeviceId = null, testResult = result.value)
                 }
 
                 is ApiResult.Failure -> _state.update {

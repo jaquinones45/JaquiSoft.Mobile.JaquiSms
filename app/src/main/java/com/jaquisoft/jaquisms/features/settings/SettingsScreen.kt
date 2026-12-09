@@ -48,6 +48,8 @@ import com.jaquisoft.jaquisms.core.designsystem.StatusRow
 import com.jaquisoft.jaquisms.core.designsystem.StatusTone
 import com.jaquisoft.jaquisms.core.designsystem.ThemeMode
 import com.jaquisoft.jaquisms.core.permissions.SmsPermissionState
+import com.jaquisoft.jaquisms.core.update.UpdateError
+import com.jaquisoft.jaquisms.core.update.UpdateState
 import com.jaquisoft.jaquisms.domain.model.FeatureFlags
 import com.jaquisoft.jaquisms.domain.model.SimSubscription
 import com.jaquisoft.jaquisms.features.auth.label
@@ -70,6 +72,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val settings = state.settings
     val activity = LocalContext.current as? Activity
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -507,6 +510,33 @@ fun SettingsScreen(
                 value = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
             )
             InfoRow(label = stringResource(R.string.diagnostics_android), android.os.Build.VERSION.RELEASE)
+            if (viewModel.updateSupported) {
+                Spacer(Modifier.height(Spacing.sm))
+                OutlinedButton(
+                    onClick = viewModel::checkForUpdates,
+                    enabled = updateState !is UpdateState.Checking,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            if (updateState is UpdateState.Checking) {
+                                R.string.update_checking
+                            } else {
+                                R.string.update_check
+                            },
+                        ),
+                    )
+                }
+                when (val update = updateState) {
+                    is UpdateState.UpToDate -> UpdateStatusText(stringResource(R.string.update_up_to_date))
+                    is UpdateState.Available ->
+                        UpdateStatusText(stringResource(R.string.update_new_version, update.version))
+                    is UpdateState.Downloading -> UpdateStatusText(stringResource(R.string.update_downloading_short))
+                    is UpdateState.Ready -> UpdateStatusText(stringResource(R.string.update_ready_short))
+                    is UpdateState.Failed -> UpdateStatusText(stringResource(updateErrorMessage(update.reason)))
+                    else -> Unit
+                }
+            }
             Spacer(Modifier.height(Spacing.md))
             OutlinedButton(
                 onClick = { showClearDialog = true },
@@ -629,4 +659,21 @@ private fun FlagRow(labelRes: Int, enabled: Boolean) {
             },
         )
     }
+}
+
+@Composable
+private fun UpdateStatusText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = Spacing.xs),
+    )
+}
+
+private fun updateErrorMessage(reason: UpdateError): Int = when (reason) {
+    UpdateError.NETWORK -> R.string.update_error_network
+    UpdateError.DOWNLOAD -> R.string.update_error_download
+    UpdateError.CHECKSUM -> R.string.update_error_checksum
+    UpdateError.INSTALLER -> R.string.update_error_installer
 }

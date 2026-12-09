@@ -1,0 +1,2 @@
+Fixed the production server URL to point at the real Coolify API host.
+New in-app update: SHA-256 verified download and guided installation.

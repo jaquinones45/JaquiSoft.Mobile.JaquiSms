@@ -16,6 +16,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -36,6 +37,7 @@ import com.jaquisoft.jaquisms.features.auth.EmailVerificationScreen
 import com.jaquisoft.jaquisms.features.auth.SessionExpiredScreen
 import com.jaquisoft.jaquisms.features.auth.SocialAuthController
 import com.jaquisoft.jaquisms.features.splash.SplashScreen
+import com.jaquisoft.jaquisms.features.update.UpdateDialog
 import com.jaquisoft.jaquisms.navigation.JaquiBottomBar
 import com.jaquisoft.jaquisms.navigation.JaquiSmsNavHost
 import com.jaquisoft.jaquisms.navigation.Routes
@@ -65,6 +67,9 @@ class MainActivity : AppCompatActivity() {
             )
 
             JaquiSmsTheme(themeMode = themeMode) {
+                val updateState by mainViewModel.updateState.collectAsStateWithLifecycle()
+                val language = LocalConfiguration.current.locales[0].language
+
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
@@ -97,6 +102,15 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                 }
+
+                UpdateDialog(
+                    state = updateState,
+                    language = language,
+                    onDownload = mainViewModel::startUpdateDownload,
+                    onInstall = mainViewModel::installUpdate,
+                    onRetry = mainViewModel::retryUpdate,
+                    onDismiss = mainViewModel::dismissUpdate,
+                )
             }
         }
     }

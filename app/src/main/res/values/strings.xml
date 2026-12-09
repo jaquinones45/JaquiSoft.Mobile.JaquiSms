@@ -845,8 +845,16 @@
     <string name="gateway_status_degraded">Degraded connection</string>
     <string name="gateway_status_stopped">Stopped</string>
     <string name="integrations_test_connection">Test connection</string>
-    <string name="integrations_test_result">Server reports: %1$s</string>
     <string name="integrations_test_failed">Connection test failed.</string>
+    <string name="integrations_connection_label">Device connection</string>
+    <string name="integrations_connection_online">Online</string>
+    <string name="integrations_connection_connecting">Connecting…</string>
+    <string name="integrations_connection_offline">Offline</string>
+    <string name="integrations_connection_unknown">No recent presence</string>
+    <string name="integrations_last_heartbeat">Last heartbeat: %1$s</string>
+    <string name="integrations_connection_connecting_hint">The device is negotiating the connection with the server.</string>
+    <string name="integrations_connection_offline_hint">The device stopped sending heartbeats. Open the app and enable the gateway.</string>
+    <string name="integrations_connection_unknown_hint">Enable the gateway on Home and keep the app open to appear online.</string>
 
     <string name="error_sms_job_not_found">The SMS job no longer exists.</string>
     <string name="error_sms_execution_not_authorized">This device is not authorized to execute the job.</string>
@@ -1292,4 +1300,30 @@
     <string name="error_social_unavailable">Sign-in is not available on this device right now.</string>
     <string name="error_social_no_accounts">No Google account found on this device.</string>
     <string name="error_social_failed">Social sign-in failed. Try again.</string>
+
+    <string name="update_available_title">Update available</string>
+    <string name="update_version_available">Version %1$s is available.</string>
+    <string name="update_size">Size: %1$s</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_download_install">Download and install</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading_title">Downloading version %1$s…</string>
+    <string name="update_downloading_short">Downloading update…</string>
+    <string name="update_percent">%1$d%%</string>
+    <string name="update_ready_title">Ready to install</string>
+    <string name="update_ready_short">The update is ready to install.</string>
+    <string name="update_install">Install</string>
+    <string name="update_permission_hint">Android needs your permission to install apps from JaquiSMS. Allow it in settings, then come back and tap Install.</string>
+    <string name="update_error_title">Update failed</string>
+    <string name="update_error_network">Could not check for updates. Check your connection and try again.</string>
+    <string name="update_error_download">The update could not be downloaded. Try again.</string>
+    <string name="update_error_checksum">The downloaded file failed verification. Try again.</string>
+    <string name="update_error_installer">No installer app was found on this device.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_close">Close</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You\'re on the latest version.</string>
+    <string name="update_new_version">Version %1$s available.</string>
+    <string name="update_notification">Update %1$s</string>
 </resources>

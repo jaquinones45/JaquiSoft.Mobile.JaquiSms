@@ -50,7 +50,9 @@ import com.jaquisoft.jaquisms.core.designsystem.ScreenTitle
 import com.jaquisoft.jaquisms.core.designsystem.SectionCard
 import com.jaquisoft.jaquisms.core.designsystem.Spacing
 import com.jaquisoft.jaquisms.core.designsystem.StatusChip
+import com.jaquisoft.jaquisms.core.designsystem.StatusRow
 import com.jaquisoft.jaquisms.core.designsystem.StatusTone
+import com.jaquisoft.jaquisms.core.network.devices.DeviceConnectionDto
 import com.jaquisoft.jaquisms.core.security.SecureClipboard
 import com.jaquisoft.jaquisms.core.utils.TimeFormat
 import com.jaquisoft.jaquisms.domain.model.ApiKeyInfo
@@ -179,11 +181,7 @@ fun IntegrationsScreen(
                     }
                     state.testResult?.let { result ->
                         Spacer(Modifier.height(Spacing.xs))
-                        Text(
-                            text = stringResource(R.string.integrations_test_result, result),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        ConnectionStatusBlock(result)
                     }
 
                     Spacer(Modifier.height(Spacing.md))
@@ -444,6 +442,56 @@ private fun CredentialRow(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun ConnectionStatusBlock(result: DeviceConnectionDto) {
+    val status = result.connectionStatus.uppercase()
+    StatusRow(
+        label = stringResource(R.string.integrations_connection_label),
+        value = when (status) {
+            "ONLINE" -> stringResource(R.string.integrations_connection_online)
+            "CONNECTING", "AUTHENTICATING", "RECONNECTING" ->
+                stringResource(R.string.integrations_connection_connecting)
+            "OFFLINE" -> stringResource(R.string.integrations_connection_offline)
+            else -> stringResource(R.string.integrations_connection_unknown)
+        },
+        tone = when (status) {
+            "ONLINE" -> StatusTone.SUCCESS
+            "CONNECTING", "AUTHENTICATING", "RECONNECTING" -> StatusTone.WARNING
+            "OFFLINE" -> StatusTone.ERROR
+            else -> StatusTone.NEUTRAL
+        },
+    )
+    val lastSeen = result.localConnection?.lastHeartbeatAt
+        ?: result.presence?.updatedAt
+        ?: result.localConnection?.connectedAt
+        ?: result.presence?.connectedAt
+    if (!lastSeen.isNullOrBlank()) {
+        Text(
+            text = stringResource(
+                R.string.integrations_last_heartbeat,
+                TimeFormat.isoDateTime(lastSeen),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    val hint = when (status) {
+        "ONLINE" -> null
+        "CONNECTING", "AUTHENTICATING", "RECONNECTING" ->
+            stringResource(R.string.integrations_connection_connecting_hint)
+        "OFFLINE" -> stringResource(R.string.integrations_connection_offline_hint)
+        else -> stringResource(R.string.integrations_connection_unknown_hint)
+    }
+    if (hint != null) {
+        Spacer(Modifier.height(Spacing.xs))
+        Text(
+            text = hint,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

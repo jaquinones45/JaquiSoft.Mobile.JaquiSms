@@ -12,6 +12,8 @@ import com.jaquisoft.jaquisms.core.network.auth.ApiResult
 import com.jaquisoft.jaquisms.core.permissions.SimProvider
 import com.jaquisoft.jaquisms.core.permissions.SmsPermissionManager
 import com.jaquisoft.jaquisms.core.permissions.SmsPermissionStatus
+import com.jaquisoft.jaquisms.core.update.UpdateManager
+import com.jaquisoft.jaquisms.core.update.UpdateState
 import com.jaquisoft.jaquisms.data.mapper.AppSettings
 import com.jaquisoft.jaquisms.data.repository.DashboardRepository
 import com.jaquisoft.jaquisms.data.repository.SettingsRepository
@@ -48,10 +50,16 @@ class SettingsViewModel @Inject constructor(
     private val permissions: SmsPermissionManager,
     private val session: SessionManager,
     private val dashboard: DashboardRepository,
+    private val updates: UpdateManager,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+
+    val updateState: StateFlow<UpdateState> = updates.state
+    val updateSupported: Boolean = updates.enabled
+
+    fun checkForUpdates() = updates.checkForUpdate(force = true)
 
     private var draftInitialized = false
 

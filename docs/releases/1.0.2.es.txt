@@ -1,0 +1,2 @@
+Corregida la URL del servidor de producción para apuntar al host real de la API en Coolify.
+Nueva actualización dentro de la app: descarga verificada con SHA-256 e instalación guiada.

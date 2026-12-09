@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaquisoft.jaquisms.core.auth.AuthState
 import com.jaquisoft.jaquisms.core.auth.SessionManager
+import com.jaquisoft.jaquisms.core.update.UpdateManager
+import com.jaquisoft.jaquisms.core.update.UpdateState
 import com.jaquisoft.jaquisms.core.websocket.ConnectionState
 import com.jaquisoft.jaquisms.core.websocket.GatewayWebSocketClient
 import com.jaquisoft.jaquisms.data.mapper.AppSettings
@@ -22,6 +24,7 @@ class MainViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val session: SessionManager,
     private val webSocketClient: GatewayWebSocketClient,
+    private val updates: UpdateManager,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
@@ -31,9 +34,20 @@ class MainViewModel @Inject constructor(
 
     val wsState: StateFlow<ConnectionState> = webSocketClient.state
 
+    val updateState: StateFlow<UpdateState> = updates.state
+
     init {
         viewModelScope.launch { authRepository.bootstrap() }
+        updates.checkForUpdate(force = false)
     }
+
+    fun startUpdateDownload() = updates.startDownload()
+
+    fun installUpdate() = updates.install()
+
+    fun retryUpdate() = updates.retry()
+
+    fun dismissUpdate() = updates.dismiss()
 
     fun completeOnboarding() {
         viewModelScope.launch { settingsRepository.setOnboardingCompleted(true) }

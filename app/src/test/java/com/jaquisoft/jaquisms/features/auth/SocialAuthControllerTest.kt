@@ -112,7 +112,7 @@ class SocialAuthControllerTest {
 
     @Test
     fun `callbacks with another path are ignored`() {
-        controller.handleIncomingLink("https://api.jaquisms.jaquisoft.com/auth/other?code=abc&tx=tx_1")
+        controller.handleIncomingLink("https://jaquisms.api.jaquisoft.com/auth/other?code=abc&tx=tx_1")
 
         assertEquals(SocialAuthStatus.Idle, controller.status.value)
     }

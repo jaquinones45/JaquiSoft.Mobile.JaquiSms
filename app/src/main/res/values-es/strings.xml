@@ -845,8 +845,16 @@
     <string name="gateway_status_degraded">Conexión degradada</string>
     <string name="gateway_status_stopped">Detenido</string>
     <string name="integrations_test_connection">Probar conexión</string>
-    <string name="integrations_test_result">El servidor reporta: %1$s</string>
     <string name="integrations_test_failed">La prueba de conexión falló.</string>
+    <string name="integrations_connection_label">Conexión del dispositivo</string>
+    <string name="integrations_connection_online">En línea</string>
+    <string name="integrations_connection_connecting">Conectando…</string>
+    <string name="integrations_connection_offline">Fuera de línea</string>
+    <string name="integrations_connection_unknown">Sin presencia reciente</string>
+    <string name="integrations_last_heartbeat">Último latido: %1$s</string>
+    <string name="integrations_connection_connecting_hint">El dispositivo está negociando la conexión con el servidor.</string>
+    <string name="integrations_connection_offline_hint">El dispositivo dejó de enviar latidos. Abre la app y activa el gateway.</string>
+    <string name="integrations_connection_unknown_hint">Activa el gateway en Inicio y mantén la app abierta para aparecer en línea.</string>
 
     <string name="error_sms_job_not_found">El trabajo de SMS ya no existe.</string>
     <string name="error_sms_execution_not_authorized">Este dispositivo no está autorizado para ejecutar el trabajo.</string>
@@ -1292,4 +1300,30 @@
     <string name="error_social_unavailable">El inicio de sesión social no está disponible en este dispositivo ahora.</string>
     <string name="error_social_no_accounts">No se encontró ninguna cuenta de Google en este dispositivo.</string>
     <string name="error_social_failed">El inicio de sesión social falló. Inténtalo de nuevo.</string>
+
+    <string name="update_available_title">Actualización disponible</string>
+    <string name="update_version_available">La versión %1$s está disponible.</string>
+    <string name="update_size">Tamaño: %1$s</string>
+    <string name="update_whats_new">Novedades</string>
+    <string name="update_download_install">Descargar e instalar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_downloading_title">Descargando la versión %1$s…</string>
+    <string name="update_downloading_short">Descargando actualización…</string>
+    <string name="update_percent">%1$d%%</string>
+    <string name="update_ready_title">Lista para instalar</string>
+    <string name="update_ready_short">La actualización está lista para instalar.</string>
+    <string name="update_install">Instalar</string>
+    <string name="update_permission_hint">Android necesita tu permiso para instalar apps desde JaquiSMS. Concédelo en ajustes y vuelve para tocar Instalar.</string>
+    <string name="update_error_title">No se pudo actualizar</string>
+    <string name="update_error_network">No se pudo comprobar la actualización. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="update_error_download">No se pudo descargar la actualización. Inténtalo de nuevo.</string>
+    <string name="update_error_checksum">El archivo descargado no superó la verificación. Inténtalo de nuevo.</string>
+    <string name="update_error_installer">No se encontró una app instaladora en este dispositivo.</string>
+    <string name="update_retry">Reintentar</string>
+    <string name="update_close">Cerrar</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_checking">Comprobando…</string>
+    <string name="update_up_to_date">Tienes la última versión.</string>
+    <string name="update_new_version">Versión %1$s disponible.</string>
+    <string name="update_notification">Actualización %1$s</string>
 </resources>
