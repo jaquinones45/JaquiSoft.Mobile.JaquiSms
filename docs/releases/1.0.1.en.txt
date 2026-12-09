@@ -1,0 +1,3 @@
+Fixed the hang while validating the stored session on app launch.
+Fixed session refresh when the server URL includes /api/v1.
+Fixed the production channel API URL.

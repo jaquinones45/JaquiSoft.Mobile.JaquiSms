@@ -67,19 +67,27 @@ class AuthRepository @Inject constructor(
      */
     suspend fun bootstrap() {
         if (!bootstrapGuard.compareAndSet(false, true)) return
-        val cached = session.restoreCached()
-        if (!session.hasRefreshToken()) {
-            session.markUnauthenticated()
-            return
-        }
-        when (refresher.refresh()) {
-            RefreshOutcome.Success -> when (val me = fetchMe()) {
-                is ApiResult.Success -> applyMe(me.value, preferredAccountId = null)
-                is ApiResult.Failure -> restoreOffline(cached)
+        try {
+            val cached = session.restoreCached()
+            if (!session.hasRefreshToken()) {
+                session.markUnauthenticated()
+                return
             }
+            when (refresher.refresh()) {
+                RefreshOutcome.Success -> when (val me = fetchMe()) {
+                    is ApiResult.Success -> applyMe(me.value, preferredAccountId = null)
+                    is ApiResult.Failure -> restoreOffline(cached)
+                }
 
-            RefreshOutcome.SignedOut -> Unit
-            RefreshOutcome.Retry, RefreshOutcome.Transient -> restoreOffline(cached)
+                RefreshOutcome.SignedOut ->
+                    if (session.state.value is AuthState.Initializing) session.markUnauthenticated()
+
+                RefreshOutcome.Retry, RefreshOutcome.Transient -> restoreOffline(cached)
+            }
+        } catch (_: Exception) {
+            // Startup must never crash or leave the splash spinning; the stored
+            // session is kept so the next launch retries.
+            if (session.state.value is AuthState.Initializing) session.markUnauthenticated()
         }
     }
 

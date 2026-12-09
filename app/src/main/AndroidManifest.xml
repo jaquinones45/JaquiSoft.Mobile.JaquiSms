@@ -46,7 +46,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="jaquisms.api.jaquisoft.com"
+                    android:host="api.jaquisms.jaquisoft.com"
                     android:path="/auth/mobile/callback" />
             </intent-filter>
         </activity>

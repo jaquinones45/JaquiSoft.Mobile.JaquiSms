@@ -3,6 +3,8 @@ package com.jaquisoft.jaquisms.core.network.auth
 import com.jaquisoft.jaquisms.core.auth.AuthTokens
 import com.jaquisoft.jaquisms.core.auth.SessionManager
 import com.jaquisoft.jaquisms.data.repository.SettingsRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -35,20 +37,23 @@ class RefreshTokenService @Inject constructor(
 ) {
     suspend fun refresh(): RefreshOutcome {
         val refreshToken = session.refreshToken() ?: return RefreshOutcome.SignedOut
-        val baseUrl = apiBaseUrl(settingsRepository.current().apiBaseUrl)
+        val baseUrl = AuthApiProvider.resolveBaseUrl(settingsRepository.current().apiBaseUrl)
         val body = json.encodeToString(RefreshRequest.serializer(), RefreshRequest(refreshToken))
             .toRequestBody(JSON_MEDIA_TYPE)
         val request = Request.Builder()
-            .url("$baseUrl/auth/refresh")
+            .url("${baseUrl}auth/refresh")
             .post(body)
             .header("Accept", "application/json")
             .build()
 
-        val response = try {
-            client.newCall(request).execute()
-        } catch (_: IOException) {
-            return RefreshOutcome.Transient
-        }
+        // OkHttp's execute() is blocking; bootstrap calls this from the main dispatcher.
+        val response = withContext(Dispatchers.IO) {
+            try {
+                client.newCall(request).execute()
+            } catch (_: IOException) {
+                null
+            }
+        } ?: return RefreshOutcome.Transient
         response.use {
             if (it.isSuccessful) {
                 val payload = it.body?.string()
@@ -77,11 +82,6 @@ class RefreshTokenService @Inject constructor(
                 else -> RefreshOutcome.Transient
             }
         }
-    }
-
-    private fun apiBaseUrl(raw: String): String {
-        val normalized = if (raw.endsWith("/")) raw else "$raw/"
-        return "${normalized}api/v1"
     }
 
     private companion object {

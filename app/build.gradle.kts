@@ -24,8 +24,8 @@ android {
         applicationId = "com.jaquisoft.jaquisms"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -35,7 +35,7 @@ android {
         buildConfigField(
             "String",
             "OAUTH_ANDROID_RETURN_URL",
-            "\"https://jaquisms.api.jaquisoft.com/auth/mobile/callback\"",
+            "\"https://api.jaquisms.jaquisoft.com/auth/mobile/callback\"",
         )
         // Reference estimate only (see usage screen note); not a carrier price.
         buildConfigField("int", "SEGMENT_COST_COP", "50")
@@ -70,7 +70,7 @@ android {
         }
         create("prod") {
             dimension = "environment"
-            buildConfigField("String", "API_BASE_URL", "\"https://jaquisms.api.jaquisoft.com/\"")
+            buildConfigField("String", "API_BASE_URL", "\"https://api.jaquisms.jaquisoft.com/\"")
             buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"\"")
         }
     }

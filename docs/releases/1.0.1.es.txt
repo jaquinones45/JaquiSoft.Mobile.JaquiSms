@@ -1,0 +1,3 @@
+Corregido el bloqueo al validar la sesión guardada al abrir la app.
+Corregida la renovación de sesión cuando la URL del servidor incluye /api/v1.
+Corregida la URL de la API del canal de producción.

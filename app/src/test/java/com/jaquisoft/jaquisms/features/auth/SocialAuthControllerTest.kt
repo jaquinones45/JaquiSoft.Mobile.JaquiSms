@@ -3,6 +3,7 @@ package com.jaquisoft.jaquisms.features.auth
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.jaquisoft.jaquisms.BuildConfig
 import com.jaquisoft.jaquisms.core.auth.SessionManager
 import com.jaquisoft.jaquisms.core.database.JaquiSmsDatabase
 import com.jaquisoft.jaquisms.core.deviceauth.DeviceRefreshService
@@ -90,7 +91,7 @@ class SocialAuthControllerTest {
         db.close()
     }
 
-    private val callback = "https://jaquisms.api.jaquisoft.com/auth/mobile/callback"
+    private val callback = BuildConfig.OAUTH_ANDROID_RETURN_URL
 
     @Test
     fun `provider errors from the callback surface as typed failures`() {
@@ -111,7 +112,7 @@ class SocialAuthControllerTest {
 
     @Test
     fun `callbacks with another path are ignored`() {
-        controller.handleIncomingLink("https://jaquisms.api.jaquisoft.com/auth/other?code=abc&tx=tx_1")
+        controller.handleIncomingLink("https://api.jaquisms.jaquisoft.com/auth/other?code=abc&tx=tx_1")
 
         assertEquals(SocialAuthStatus.Idle, controller.status.value)
     }
