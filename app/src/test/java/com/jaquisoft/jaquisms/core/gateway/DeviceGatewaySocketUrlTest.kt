@@ -40,6 +40,14 @@ class DeviceGatewaySocketUrlTest {
     }
 
     @Test
+    fun `base with a pasted api v1 suffix keeps the gateway at host root`() {
+        assertEquals(
+            "wss://api.example.com/ws/devices",
+            DeviceGatewaySocket.buildUrl("https://api.example.com/api/v1/", "/ws/devices"),
+        )
+    }
+
+    @Test
     fun `url never contains credentials`() {
         val url = DeviceGatewaySocket.buildUrl("https://api.example.com/", "/ws/devices")
         assertFalse(url.contains("token", ignoreCase = true))

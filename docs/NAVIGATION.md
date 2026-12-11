@@ -1,5 +1,11 @@
 # Navigation (Fase 08)
 
+> **Actualizado en fase 10.5.** La navegación principal ahora es
+> `Inicio | Conexión | Ajustes` y las capacidades administrativas viven en rutas
+> secundarias / `Ajustes → Opciones avanzadas`. Ver
+> [NAVIGATION_REDESIGN.md](NAVIGATION_REDESIGN.md). Este documento describe el
+> mecanismo de rutas vigente.
+
 Navegación tipada centralizada en `navigation/`:
 
 - `Destinations.kt` — objeto `Routes` con todas las rutas y helpers de argumentos.

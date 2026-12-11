@@ -4,6 +4,8 @@ import android.net.Uri
 
 object Routes {
     const val HOME = "home"
+    const val CONNECTION = "connection"
+    const val ADVANCED_SETTINGS = "advanced_settings"
     const val HISTORY = "history"
     const val INTEGRATIONS = "integrations"
     const val SETTINGS = "settings"
@@ -38,7 +40,7 @@ object Routes {
     const val PENDING = "pending_messages"
     const val CONSENT = "consent"
 
-    val bottomBarRoutes = setOf(HOME, HISTORY, INTEGRATIONS, SETTINGS)
+    val bottomBarRoutes = setOf(HOME, CONNECTION, SETTINGS)
 
     fun messageDetail(messageId: String): String = "message/${Uri.encode(messageId)}"
 

@@ -1,9 +1,9 @@
 # JaquiSoft.Mobile.JaquiSMS
 
-Aplicación Android nativa (Kotlin + Jetpack Compose) de **JaquiSMS Gateway**. Fase 09.1:
-**Google y GitHub como proveedores de autenticación y registro** (Credential Manager,
-Chrome Custom Tabs y App Links) sobre la app comercial de las fases 07–09 — gateway
-opt-in, Device Auth, API Keys/Integraciones, webhooks y motor SMS nativo.
+Aplicación Android nativa (Kotlin + Jetpack Compose) de **JaquiSMS Gateway**. Fase 10.5:
+**simplificación total de la experiencia** sobre la app comercial de las fases 07–09.1 —
+3 pestañas (Inicio, Conexión, Ajustes), onboarding de 3 pasos, gateway opt-in, Device Auth,
+API Keys/Integraciones, webhooks y motor SMS nativo.
 
 Package: `com.jaquisoft.jaquisms` · Nombre visible: **JaquiSMS Gateway** · minSdk 26 · compileSdk/targetSdk 35
 
@@ -37,6 +37,23 @@ export ANDROID_HOME=$HOME/AppData/Local/Android/Sdk   # Windows/Git Bash
 ```
 
 APK de salida: `app/build/outputs/apk/debug/app-debug.apk`.
+
+Con sabores (`dev`/`staging`/`prod`), los comandos reales son
+`:app:assembleDevDebug`, `:app:testDevDebugUnitTest` y `:app:lintDevDebug`.
+
+## Experiencia simplificada (fase 10.5)
+
+- **Inicio**: estado del gateway en lenguaje de usuario, una sola acción, dispositivo,
+  SIM, permisos, SMS de hoy/pendientes y actividad reciente.
+- **Conexión**: API URL, Device ID, SIM, API Key principal (enmascarada), reemplazar/crear
+  credencial y guía JaquiLead.
+- **Ajustes**: cuenta, dispositivo, aplicación, actualizaciones, ayuda y opciones avanzadas.
+- Onboarding post-login de 3 pasos (permisos, dispositivo, credencial), omitible; usuarios
+  existentes conservan sesión, dispositivo, SIM, claves e historial.
+
+Documentación: `docs/SIMPLIFIED_UI.md`, `docs/NAVIGATION_REDESIGN.md`,
+`docs/ONBOARDING_FLOW.md`, `docs/PERMISSIONS_FLOW.md`, `docs/CREDENTIALS_FLOW.md`,
+`docs/ADVANCED_SETTINGS.md`, `docs/USER_MIGRATION.md`, `docs/PHASE_10_5_REPORT.md`.
 
 Resultado fase 06 (28 nov 2026): `testDebugUnitTest` **138/138** pruebas OK (28 clases),
 `assembleDebug` OK y `lintDebug` sin errores, incluyendo Room 4→5, agregación de resultados,

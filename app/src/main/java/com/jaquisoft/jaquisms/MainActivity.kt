@@ -36,6 +36,7 @@ import com.jaquisoft.jaquisms.features.auth.CompleteRegistrationScreen
 import com.jaquisoft.jaquisms.features.auth.EmailVerificationScreen
 import com.jaquisoft.jaquisms.features.auth.SessionExpiredScreen
 import com.jaquisoft.jaquisms.features.auth.SocialAuthController
+import com.jaquisoft.jaquisms.features.onboarding.SetupWizardScreen
 import com.jaquisoft.jaquisms.features.splash.SplashScreen
 import com.jaquisoft.jaquisms.features.update.UpdateDialog
 import com.jaquisoft.jaquisms.navigation.JaquiBottomBar
@@ -77,10 +78,7 @@ class MainActivity : AppCompatActivity() {
                     when (val state = authState) {
                         AuthState.Initializing -> SplashScreen()
 
-                        AuthState.Unauthenticated -> AuthNavHost(
-                            onboardingCompleted = settings?.onboardingCompleted == true,
-                            onOnboardingCompleted = mainViewModel::completeOnboarding,
-                        )
+                        AuthState.Unauthenticated -> AuthNavHost()
 
                         is AuthState.EmailVerificationRequired -> EmailVerificationScreen(
                             initialEmail = state.email,
@@ -95,7 +93,11 @@ class MainActivity : AppCompatActivity() {
                             onSignOut = mainViewModel::logout,
                         )
 
-                        is AuthState.Authenticated -> AuthenticatedApp(settings = settings)
+                        is AuthState.Authenticated -> if (settings?.onboardingCompleted == false) {
+                            SetupWizardScreen(onDone = mainViewModel::completeOnboarding)
+                        } else {
+                            AuthenticatedApp(settings = settings)
+                        }
 
                         AuthState.SessionExpired -> SessionExpiredScreen(
                             onContinue = mainViewModel::acknowledgeSessionExpiry,

@@ -1,5 +1,6 @@
 package com.jaquisoft.jaquisms.core.gateway
 
+import com.jaquisoft.jaquisms.core.network.hostRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -86,7 +87,7 @@ class DeviceGatewaySocket @Inject constructor(
 
     companion object {
         internal fun buildUrl(apiBaseUrl: String, path: String): String {
-            val trimmed = apiBaseUrl.trimEnd('/')
+            val trimmed = hostRoot(apiBaseUrl)
             val wsBase = when {
                 trimmed.startsWith("https://") -> "wss://" + trimmed.removePrefix("https://")
                 trimmed.startsWith("http://") -> "ws://" + trimmed.removePrefix("http://")

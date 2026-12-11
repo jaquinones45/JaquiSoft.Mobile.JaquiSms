@@ -52,6 +52,27 @@ class HealthRepositoryTest {
     }
 
     @Test
+    fun `base url with a pasted api v1 suffix still reaches the canonical paths`() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody("""{"status":"ok","timestamp":"2026-01-01T00:00:00.000Z","checks":{}}"""),
+        )
+        server.enqueue(
+            MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody("""{"name":"JaquiSMS Gateway","version":"0.1.0","status":"operational"}"""),
+        )
+
+        val result = repository.check(server.url("/api/v1/").toString())
+
+        assertTrue(result.reachable)
+        assertEquals("ok", result.status)
+        assertEquals("/api/v1/health", server.takeRequest().path)
+        assertEquals("/api/v1/info", server.takeRequest().path)
+    }
+
+    @Test
     fun `reports unreachable when the backend is down`() = runBlocking {
         val url = server.url("/").toString()
         server.shutdown()

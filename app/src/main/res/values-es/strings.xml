@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name">JaquiSMS Gateway</string>
 
-    <string name="splash_tagline">Envía SMS con tu propia SIM</string>
-    <string name="splash_initializing">Inicializando gateway…</string>
 
     <string name="onboarding_title">Configura tu gateway SMS</string>
     <string name="onboarding_subtitle">JaquiSMS convierte este teléfono Android en un gateway SMS que utiliza tu propia tarjeta SIM y plan móvil.</string>
@@ -377,7 +375,6 @@
     <string name="auth_step_indicator">Paso %1$d de %2$d</string>
     <string name="auth_session_expired_title">Sesión expirada</string>
     <string name="auth_session_expired_body">Tu sesión terminó por seguridad. Inicia sesión de nuevo para continuar.</string>
-    <string name="auth_initializing">Validando tu sesión…</string>
     <string name="auth_create_org_title">Crea tu organización</string>
     <string name="auth_create_org_subtitle">Una organización agrupa tus dispositivos SIM, miembros e historial SMS.</string>
     <string name="auth_org_name">Nombre de la organización</string>
@@ -1326,4 +1323,112 @@
     <string name="update_up_to_date">Tienes la última versión.</string>
     <string name="update_new_version">Versión %1$s disponible.</string>
     <string name="update_notification">Actualización %1$s</string>
+
+    <!-- Navegación simplificada e inicio -->
+    <string name="nav_connection">Conexión</string>
+    <string name="home_device_default">Este dispositivo</string>
+    <string name="home_setup_title">Configuración pendiente</string>
+    <string name="home_setup_body">Registra este teléfono y crea tu credencial para empezar.</string>
+    <string name="home_action_setup">Configurar</string>
+    <string name="home_device_title">Dispositivo</string>
+    <string name="home_device_label">Dispositivo</string>
+    <string name="home_sim_label">SIM</string>
+    <string name="home_permission_label">Permisos</string>
+    <string name="home_credentials_cta">Ver credenciales</string>
+    <string name="home_stats_sent_today">SMS enviados hoy</string>
+    <string name="home_stats_pending">SMS pendientes</string>
+    <string name="home_activity_title">Actividad reciente</string>
+    <string name="home_activity_empty">Aún no hay actividad.</string>
+    <string name="home_activity_open">Ver actividad reciente</string>
+    <string name="home_gateway_title">Gateway</string>
+    <string name="home_server_label">Servidor</string>
+    <string name="home_gateway_details">Detalles del gateway</string>
+    <string name="home_state_active">Gateway activo</string>
+    <string name="home_state_connecting">Conectando</string>
+    <string name="home_state_offline">Sin conexión</string>
+    <string name="home_state_paused">Gateway pausado</string>
+    <string name="home_state_permissions">Permisos pendientes</string>
+    <string name="home_state_sim">SIM no disponible</string>
+    <string name="home_state_setup">Configuración pendiente</string>
+    <string name="home_state_service">Servicio no disponible</string>
+    <string name="home_state_admin_paused">Pausado por un administrador</string>
+    <string name="home_state_revoked">Dispositivo revocado</string>
+    <string name="home_body_active">Tu teléfono está listo para enviar SMS.</string>
+    <string name="home_body_connecting">Estableciendo conexión…</string>
+    <string name="home_body_offline">Revisa tu conexión a internet.</string>
+    <string name="home_body_paused">Activa el gateway para enviar SMS.</string>
+    <string name="home_body_permissions">Concede los permisos necesarios.</string>
+    <string name="home_body_sim">Selecciona una SIM para enviar.</string>
+    <string name="home_body_setup">Completa la configuración inicial.</string>
+    <string name="home_body_service">El servicio no está disponible en este momento.</string>
+    <string name="home_body_admin_paused">Un administrador pausó el envío.</string>
+    <string name="home_body_revoked">Este dispositivo ya no puede operar. Contacta al administrador.</string>
+    <string name="home_action_activate">Activar gateway</string>
+    <string name="home_action_pause">Pausar gateway</string>
+    <string name="home_action_retry">Reintentar</string>
+    <string name="home_action_permissions">Revisar permisos</string>
+    <string name="home_action_sim">Elegir SIM</string>
+    <string name="home_action_none">—</string>
+
+    <!-- Pestaña Conexión -->
+    <string name="connection_title">Conexión</string>
+    <string name="connection_subtitle">Tu credencial para conectar JaquiLead con este teléfono.</string>
+    <string name="connection_guide_title">Cómo conectar JaquiLead</string>
+    <string name="connection_guide_body">Usa la configuración JSON en JaquiLead para validar la conexión.</string>
+    <string name="connection_guide_cta">Ver guía</string>
+    <string name="connection_advanced_cta">Opciones avanzadas de conexión</string>
+    <string name="connection_device_pick_title">Elegir dispositivo</string>
+    <string name="connection_replace_title">Reemplazar credencial</string>
+    <string name="connection_replace_body">Se generará una nueva clave y la anterior dejará de funcionar. No se puede deshacer.</string>
+    <string name="connection_replace_action">Reemplazar</string>
+    <string name="connection_device_title">Dispositivo</string>
+    <string name="connection_status_label">Estado</string>
+    <string name="connection_devices_cta">Gestionar dispositivos</string>
+    <string name="connection_change_device">Cambiar</string>
+    <string name="connection_credentials_title">Credenciales</string>
+    <string name="connection_no_key">Aún no hay una credencial activa.</string>
+    <string name="connection_create_key">Crear credencial</string>
+    <string name="connection_create_another">Crear otra clave</string>
+    <string name="connection_manage_cta">Gestionar credenciales</string>
+
+    <!-- Ajustes simplificados -->
+    <string name="settings_device_section">Dispositivo</string>
+    <string name="settings_device_model">Modelo</string>
+    <string name="settings_android">Android</string>
+    <string name="settings_app_section">Aplicación</string>
+    <string name="settings_help">Ayuda y soporte</string>
+    <string name="settings_advanced">Opciones avanzadas</string>
+
+    <!-- Opciones avanzadas -->
+    <string name="advanced_access_section">Acceso y herramientas</string>
+    <string name="advanced_account_section">Cuenta y organización</string>
+
+    <!-- Configuración guiada -->
+    <string name="setup_title">Configuración inicial</string>
+    <string name="setup_step">Paso %1$d de %2$d</string>
+    <string name="setup_skip">Configurar después</string>
+    <string name="setup_continue">Continuar</string>
+    <string name="setup_open_settings">Abrir ajustes de la app</string>
+    <string name="setup_grant">Conceder permisos</string>
+    <string name="setup_permissions_title">Permisos necesarios</string>
+    <string name="setup_permissions_body">JaquiSMS necesita permiso para enviar SMS y leer el estado del teléfono (para usar la SIM). Nunca lee tus mensajes personales.</string>
+    <string name="setup_permissions_unavailable">Este dispositivo no tiene telefonía, así que no podrá enviar SMS.</string>
+    <string name="setup_device_title">Tu dispositivo</string>
+    <string name="setup_device_body">Confirma el nombre con el que verás este teléfono en JaquiLead.</string>
+    <string name="setup_device_name">Nombre del dispositivo</string>
+    <string name="setup_device_registered">Dispositivo registrado</string>
+    <string name="setup_sim_title">SIM para enviar</string>
+    <string name="setup_sim_none">No hay SIM disponibles. Puedes elegirla más tarde en Ajustes.</string>
+    <string name="setup_register">Registrar dispositivo</string>
+    <string name="setup_credentials_title">Credencial de conexión</string>
+    <string name="setup_credentials_body">Crea una credencial para conectar JaquiLead con este teléfono. Puedes cambiar los detalles después.</string>
+    <string name="setup_connection_name">Nombre de la conexión</string>
+    <string name="setup_connection_hint">Nombre sugerido: JaquiLead</string>
+    <string name="setup_create_credential">Crear credencial</string>
+    <string name="setup_done_title">¡Todo listo!</string>
+    <string name="setup_done_body">Guarda estas credenciales ahora. La clave secreta se muestra una sola vez.</string>
+    <string name="setup_secret_warning">No volverás a ver esta clave. Si la pierdes, reemplázala desde Conexión.</string>
+    <string name="setup_api_key">API Key</string>
+    <string name="setup_copy_json">Copiar configuración JSON</string>
+    <string name="setup_finish">Ir al inicio</string>
 </resources>

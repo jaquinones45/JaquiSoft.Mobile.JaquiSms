@@ -42,6 +42,15 @@ Guía para agentes que trabajen en la app Android.
   debe marcarse como sensible en Android 13+.
 - No existe recuperación de API Keys: solo rotación. La prueba de envío desde la UI advierte que
   se enviará un SMS real y siempre requiere confirmación.
+- Navegación principal fija: exactamente 3 pestañas (`Inicio`, `Conexión`, `Ajustes`). No añadir
+  pestañas nuevas; las capacidades operativas van en rutas secundarias o en
+  `Ajustes → Opciones avanzadas`.
+- Inicio nunca debe mostrar "Gateway activo" si el teléfono no puede enviar (sin permisos, sin
+  SIM, sin telefonía, revocado o pausado). Usar `HomeGatewayPresentation`.
+- El onboarding post-login tiene como máximo 3 pasos (permisos, dispositivo, credencial), es
+  omitible/reanudable y no persiste secretos.
+- No mostrar métricas técnicas (latencia, heartbeat, IDs de conexión, logs, Redis/BullMQ) en la
+  UI principal.
 
 ## Comandos
 

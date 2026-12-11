@@ -15,6 +15,11 @@ core/      (auth, deviceauth, gateway, network/auth + deviceauth, websocket, dat
 
 - **Clean Architecture pragmática**: interfaces y modelos de dominio para SMS; repositorios concretos con Room/Retrofit. Sin modularización multi-Gradle en el MVP.
 - **MVVM**: cada pantalla tiene ViewModel con `StateFlow`; la UI observa con `collectAsStateWithLifecycle`.
+- **Presentación simplificada (fase 10.5)**: `features/home`, `features/connection`,
+  `features/settings` y `features/onboarding` forman la experiencia principal. Inicio reutiliza
+  `DashboardViewModel` y traduce estados con `HomeGatewayPresentation`; Conexión usa
+  `ConnectionViewModel`; el onboarding usa `SetupWizardViewModel`. Los estados técnicos
+  permanecen en `core/gateway`; la UI solo expone estados amigables.
 - **Hilt**: `AppModule` provee Json, OkHttp, Room, DAOs, dispatcher IO, URL base, token de diagnóstico, ruta WS y `SmsGateway → AndroidSmsGateway`.
 
 ## Autenticación y multitenencia

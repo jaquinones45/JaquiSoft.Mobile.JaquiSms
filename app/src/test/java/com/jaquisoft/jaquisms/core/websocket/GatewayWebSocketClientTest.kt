@@ -56,6 +56,14 @@ class GatewayWebSocketClientTest {
         )
     }
 
+    @Test
+    fun `buildUrl ignores a pasted api v1 suffix in the base`() {
+        assertEquals(
+            "wss://api.example.com/gateway",
+            GatewayWebSocketClient.buildUrl("https://api.example.com/api/v1/", "/gateway"),
+        )
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `receives connection ready envelope`() = runBlocking {

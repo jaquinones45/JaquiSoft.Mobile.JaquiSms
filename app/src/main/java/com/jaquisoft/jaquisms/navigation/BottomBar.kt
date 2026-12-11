@@ -2,9 +2,8 @@ package com.jaquisoft.jaquisms.navigation
 
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,8 +23,7 @@ private data class BottomItem(
 
 private val bottomItems = listOf(
     BottomItem(Routes.HOME, R.string.nav_home, Icons.Filled.Home),
-    BottomItem(Routes.HISTORY, R.string.nav_history, Icons.Filled.History),
-    BottomItem(Routes.INTEGRATIONS, R.string.nav_integrations, Icons.Filled.Extension),
+    BottomItem(Routes.CONNECTION, R.string.nav_connection, Icons.Filled.Link),
     BottomItem(Routes.SETTINGS, R.string.nav_settings, Icons.Filled.Settings),
 )
 

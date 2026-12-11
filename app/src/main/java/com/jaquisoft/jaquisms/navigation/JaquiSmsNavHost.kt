@@ -11,8 +11,8 @@ import com.jaquisoft.jaquisms.data.mapper.AppSettings
 import com.jaquisoft.jaquisms.features.accounts.AccountSettingsScreen
 import com.jaquisoft.jaquisms.features.accounts.InvitationsScreen
 import com.jaquisoft.jaquisms.features.accounts.MembersScreen
+import com.jaquisoft.jaquisms.features.connection.ConnectionScreen
 import com.jaquisoft.jaquisms.features.consent.ConsentScreen
-import com.jaquisoft.jaquisms.features.dashboard.DashboardScreen
 import com.jaquisoft.jaquisms.features.devices.DeviceDetailScreen
 import com.jaquisoft.jaquisms.features.devices.DeviceRegistrationScreen
 import com.jaquisoft.jaquisms.features.devices.DevicesScreen
@@ -20,6 +20,7 @@ import com.jaquisoft.jaquisms.features.diagnostics.DiagnosticsScreen
 import com.jaquisoft.jaquisms.features.gateway.GatewayStatusScreen
 import com.jaquisoft.jaquisms.features.history.HistoryScreen
 import com.jaquisoft.jaquisms.features.history.MessageDetailScreen
+import com.jaquisoft.jaquisms.features.home.HomeScreen
 import com.jaquisoft.jaquisms.features.integrations.ApiExamplesScreen
 import com.jaquisoft.jaquisms.features.integrations.ApiKeyCreatedScreen
 import com.jaquisoft.jaquisms.features.integrations.ApiKeyDetailScreen
@@ -35,6 +36,7 @@ import com.jaquisoft.jaquisms.features.sessions.AuditScreen
 import com.jaquisoft.jaquisms.features.sessions.SecuritySessionsScreen
 import com.jaquisoft.jaquisms.features.security.AccessMethodsScreen
 import com.jaquisoft.jaquisms.features.security.PasswordSetupScreen
+import com.jaquisoft.jaquisms.features.settings.AdvancedSettingsScreen
 import com.jaquisoft.jaquisms.features.settings.SettingsScreen
 import com.jaquisoft.jaquisms.features.sms.SendSmsScreen
 import com.jaquisoft.jaquisms.features.usage.UsageScreen
@@ -57,22 +59,31 @@ fun JaquiSmsNavHost(
         modifier = modifier,
     ) {
         composable(Routes.HOME) {
-            DashboardScreen(
-                onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
-                onOpenSendSms = { navController.navigate(Routes.SEND_SMS) },
-                onOpenHistory = { navController.navigate(Routes.HISTORY) },
+            HomeScreen(
+                onOpenConnection = { navController.navigate(Routes.CONNECTION) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
-                onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                onOpenHistory = { navController.navigate(Routes.HISTORY) },
                 onOpenDevices = { navController.navigate(Routes.DEVICES) },
-                onRegisterDevice = { navController.navigate(Routes.DEVICE_REGISTRATION) },
-                onCreateApiKey = { navController.navigate(Routes.apiKeyWizard(null)) },
-                onOpenIntegrations = { navController.navigate(Routes.INTEGRATIONS) },
                 onOpenGateway = { navController.navigate(Routes.GATEWAY_STATUS) },
-                onOpenUsage = { navController.navigate(Routes.USAGE) },
-                onOpenPending = { navController.navigate(Routes.PENDING) },
                 onOpenMessage = { messageId ->
                     navController.navigate(Routes.messageDetail(messageId))
                 },
+            )
+        }
+        composable(Routes.CONNECTION) {
+            ConnectionScreen(
+                onOpenDevices = { navController.navigate(Routes.DEVICES) },
+                onRegisterDevice = { navController.navigate(Routes.DEVICE_REGISTRATION) },
+                onCreateApiKey = { deviceId ->
+                    navController.navigate(Routes.apiKeyWizard(deviceId))
+                },
+                onOpenApiKey = { apiKeyId ->
+                    navController.navigate(Routes.apiKeyDetail(apiKeyId))
+                },
+                onOpenIntegrations = { navController.navigate(Routes.INTEGRATIONS) },
+                onOpenGuide = { navController.navigate(Routes.INTEGRATION_GUIDE) },
+                onOpenAdvanced = { navController.navigate(Routes.ADVANCED_SETTINGS) },
+                onSecretReady = { navController.navigate(Routes.API_KEY_CREATED) },
             )
         }
         composable(Routes.HISTORY) {
@@ -101,8 +112,19 @@ fun JaquiSmsNavHost(
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(
-                onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenProfile = { navController.navigate(Routes.PROFILE) },
+                onOpenSecurity = { navController.navigate(Routes.SECURITY) },
+                onOpenDevices = { navController.navigate(Routes.DEVICES) },
+                onOpenGateway = { navController.navigate(Routes.GATEWAY_STATUS) },
+                onOpenAdvanced = { navController.navigate(Routes.ADVANCED_SETTINGS) },
+                onOpenGuide = { navController.navigate(Routes.INTEGRATION_GUIDE) },
+                onLogout = onLogout,
+            )
+        }
+        composable(Routes.ADVANCED_SETTINGS) {
+            AdvancedSettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
                 onOpenAccountSettings = { navController.navigate(Routes.ACCOUNT_SETTINGS) },
                 onOpenMembers = { navController.navigate(Routes.MEMBERS) },
                 onOpenInvitations = { navController.navigate(Routes.INVITATIONS) },
@@ -113,7 +135,10 @@ fun JaquiSmsNavHost(
                 onOpenUsage = { navController.navigate(Routes.USAGE) },
                 onOpenPending = { navController.navigate(Routes.PENDING) },
                 onOpenConsent = { navController.navigate(Routes.CONSENT) },
-                onLogout = onLogout,
+                onOpenIntegrations = { navController.navigate(Routes.INTEGRATIONS) },
+                onOpenSendSms = { navController.navigate(Routes.SEND_SMS) },
+                onOpenWebhooks = { navController.navigate(Routes.WEBHOOKS) },
+                onOpenDocs = { navController.navigate(Routes.DEVELOPER_DOCS) },
             )
         }
         composable(Routes.SEND_SMS) {
@@ -212,7 +237,7 @@ fun JaquiSmsNavHost(
         composable(Routes.API_KEY_CREATED) {
             ApiKeyCreatedScreen(
                 onDone = {
-                    navController.navigate(Routes.INTEGRATIONS) {
+                    navController.navigate(Routes.CONNECTION) {
                         popUpTo(Routes.HOME)
                         launchSingleTop = true
                     }
@@ -256,7 +281,7 @@ fun JaquiSmsNavHost(
             WebhookSecretScreen(
                 onDone = {
                     navController.navigate(Routes.WEBHOOKS) {
-                        popUpTo(Routes.INTEGRATIONS)
+                        popUpTo(Routes.WEBHOOKS) { inclusive = true }
                         launchSingleTop = true
                     }
                 },

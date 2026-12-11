@@ -2,6 +2,7 @@ package com.jaquisoft.jaquisms.data.repository
 
 import com.jaquisoft.jaquisms.core.network.ApiConnectivity
 import com.jaquisoft.jaquisms.core.network.ApiFactory
+import com.jaquisoft.jaquisms.core.network.hostRoot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -16,7 +17,7 @@ class HealthRepository @Inject constructor(
 ) {
     suspend fun check(apiBaseUrl: String): ApiConnectivity = withContext(Dispatchers.IO) {
         runCatching {
-            val api = ApiFactory.create(apiBaseUrl, okHttpClient, json)
+            val api = ApiFactory.create(hostRoot(apiBaseUrl), okHttpClient, json)
             val health = api.health()
             val info = runCatching { api.info() }.getOrNull()
             ApiConnectivity(

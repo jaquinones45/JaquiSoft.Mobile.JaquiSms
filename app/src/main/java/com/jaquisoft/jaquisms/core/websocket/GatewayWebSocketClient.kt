@@ -1,5 +1,6 @@
 package com.jaquisoft.jaquisms.core.websocket
 
+import com.jaquisoft.jaquisms.core.network.hostRoot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -204,7 +205,7 @@ class GatewayWebSocketClient @Inject constructor(
         private const val HEARTBEAT_INTERVAL_MS = 30_000L
 
         internal fun buildUrl(apiBaseUrl: String, path: String): String {
-            val trimmed = apiBaseUrl.trimEnd('/')
+            val trimmed = hostRoot(apiBaseUrl)
             val wsBase = when {
                 trimmed.startsWith("https://") -> "wss://" + trimmed.removePrefix("https://")
                 trimmed.startsWith("http://") -> "ws://" + trimmed.removePrefix("http://")

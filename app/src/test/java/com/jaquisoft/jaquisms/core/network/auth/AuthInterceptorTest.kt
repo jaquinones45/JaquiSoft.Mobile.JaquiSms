@@ -103,6 +103,24 @@ class AuthInterceptorTest {
     }
 
     @Test
+    fun `sends account header to dashboard routes`() {
+        call("/api/v1/dashboard/summary")
+        call("/api/v1/dashboard/messages/msg_1/events")
+
+        assertEquals("acc_1", server.takeRequest().getHeader(AuthInterceptor.ACCOUNT_HEADER))
+        assertEquals("acc_1", server.takeRequest().getHeader(AuthInterceptor.ACCOUNT_HEADER))
+    }
+
+    @Test
+    fun `sends account header to usage routes`() {
+        call("/api/v1/usage/summary")
+        call("/api/v1/usage/limits")
+
+        assertEquals("acc_1", server.takeRequest().getHeader(AuthInterceptor.ACCOUNT_HEADER))
+        assertEquals("acc_1", server.takeRequest().getHeader(AuthInterceptor.ACCOUNT_HEADER))
+    }
+
+    @Test
     fun `does not treat device self routes as account scoped`() {
         call("/api/v1/device/me")
 

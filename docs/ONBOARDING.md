@@ -1,5 +1,10 @@
 # Onboarding (Fase 07)
 
+> **Reemplazado en fase 10.5.** El onboarding informativo pre-login fue eliminado.
+> El flujo vigente es post-login, de 3 pasos (permisos, dispositivo, credencial):
+> ver [ONBOARDING_FLOW.md](ONBOARDING_FLOW.md). El contenido siguiente se conserva
+> como referencia histórica.
+
 `features/onboarding/OnboardingScreen.kt` implementa el flujo guiado de 7 pasos (§11).
 
 ## Pasos

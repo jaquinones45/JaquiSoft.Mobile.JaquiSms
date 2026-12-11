@@ -1,5 +1,10 @@
 # Screen Inventory (Fase 09)
 
+> **Actualizado en fase 10.5.** El inventario de la UI principal cambió; ver
+> [SIMPLIFIED_UI.md](SIMPLIFIED_UI.md) y [NAVIGATION_REDESIGN.md](NAVIGATION_REDESIGN.md).
+> `DashboardScreen` y el onboarding pre-login fueron eliminados; el resto de pantallas
+> se conserva en rutas secundarias.
+
 Verificado en fase 09: **36 archivos** contienen pantallas Compose
 (`grep -rl "fun .*Screen("` en `features/`). La tabla agrupa por flujo; las
 filas 3 (auth) y 25 (cuenta) representan varios archivos cada una.

@@ -269,6 +269,19 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    fun retryGateway() = gateway.retryNow()
+
+    fun selectSim(subscriptionId: Int) {
+        viewModelScope.launch {
+            settingsRepository.setSelectedSubscriptionId(subscriptionId)
+            _state.update { it.copy(selectedSimId = subscriptionId) }
+        }
+    }
+
+    fun requiredPermissions(): Array<String> = permissions.requiredPermissions()
+
+    fun openAppSettings() = permissions.openAppSettings()
+
     companion object {
         fun startOfToday(): Long = Instant.now()
             .atZone(ZoneId.systemDefault())
