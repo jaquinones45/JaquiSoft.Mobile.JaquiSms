@@ -51,6 +51,11 @@ Cada release incrementa `versionCode`. El backend expone
 `minimumSupportedVersionCode` y `updateRequired`; la app compara su versión y,
 si está por debajo del mínimo, bloquea operaciones hasta actualizar.
 
+Para crear la versión automáticamente solo cuando hay cambios en las fuentes,
+usa `scripts/bump-version-if-changed.mjs` (ver
+[AUTO_VERSIONING.md](../AUTO_VERSIONING.md)). No publica: la publicación sigue
+en `scripts/publish-release.mjs`.
+
 ## Notas
 
 - No integrar Firebase (restricción del producto).

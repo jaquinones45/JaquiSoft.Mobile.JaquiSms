@@ -1,0 +1,2 @@
+Home now loads the account summary and activity: fixed the error that asked to select an account.
+Simplified three-tab experience (Home, Connection, Settings) with a 3-step guided setup.

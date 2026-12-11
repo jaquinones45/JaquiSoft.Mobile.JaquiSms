@@ -1,0 +1,2 @@
+Inicio ya carga el resumen y la actividad de la cuenta: se corrigió el error que pedía seleccionar una cuenta.
+Experiencia simplificada en tres pestañas (Inicio, Conexión y Ajustes) con configuración guiada de 3 pasos.
