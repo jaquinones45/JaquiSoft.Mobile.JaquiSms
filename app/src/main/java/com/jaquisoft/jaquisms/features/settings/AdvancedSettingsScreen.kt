@@ -69,6 +69,7 @@ fun AdvancedSettingsScreen(
     onOpenSendSms: () -> Unit,
     onOpenWebhooks: () -> Unit,
     onOpenDocs: () -> Unit,
+    onOpenDeveloperTools: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -155,6 +156,13 @@ fun AdvancedSettingsScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(stringResource(R.string.docs_title))
+                }
+                Spacer(Modifier.height(Spacing.sm))
+                OutlinedButton(
+                    onClick = onOpenDeveloperTools,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.advanced_developer_tools))
                 }
                 if (state.role?.has("account:update") == true) {
                     Spacer(Modifier.height(Spacing.md))

@@ -62,6 +62,7 @@ fun ConnectionScreen(
     onOpenIntegrations: () -> Unit,
     onOpenGuide: () -> Unit,
     onOpenAdvanced: () -> Unit,
+    onOpenDeveloperTools: () -> Unit,
     onSecretReady: () -> Unit,
     viewModel: ConnectionViewModel = hiltViewModel(),
 ) {
@@ -102,6 +103,14 @@ fun ConnectionScreen(
             onOpenKey = onOpenApiKey.takeIf { state.canManage },
             onRetry = viewModel::refresh,
         )
+        Spacer(Modifier.height(Spacing.md))
+
+        OutlinedButton(
+            onClick = onOpenDeveloperTools,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.connection_developer_tools))
+        }
         Spacer(Modifier.height(Spacing.md))
 
         state.error?.let { error ->

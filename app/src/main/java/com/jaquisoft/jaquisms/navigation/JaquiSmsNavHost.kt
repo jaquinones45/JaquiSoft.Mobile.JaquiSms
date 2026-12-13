@@ -8,6 +8,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.jaquisoft.jaquisms.data.mapper.AppSettings
+import com.jaquisoft.jaquisms.features.apilogs.ApiLogsScreen
 import com.jaquisoft.jaquisms.features.accounts.AccountSettingsScreen
 import com.jaquisoft.jaquisms.features.accounts.InvitationsScreen
 import com.jaquisoft.jaquisms.features.accounts.MembersScreen
@@ -16,6 +17,8 @@ import com.jaquisoft.jaquisms.features.consent.ConsentScreen
 import com.jaquisoft.jaquisms.features.devices.DeviceDetailScreen
 import com.jaquisoft.jaquisms.features.devices.DeviceRegistrationScreen
 import com.jaquisoft.jaquisms.features.devices.DevicesScreen
+import com.jaquisoft.jaquisms.features.devtools.DeveloperToolsScreen
+import com.jaquisoft.jaquisms.features.devtools.SandboxInfoScreen
 import com.jaquisoft.jaquisms.features.diagnostics.DiagnosticsScreen
 import com.jaquisoft.jaquisms.features.gateway.GatewayStatusScreen
 import com.jaquisoft.jaquisms.features.history.HistoryScreen
@@ -30,6 +33,7 @@ import com.jaquisoft.jaquisms.features.integrations.IntegrationGuideScreen
 import com.jaquisoft.jaquisms.features.integrations.IntegrationsScreen
 import com.jaquisoft.jaquisms.features.profile.ProfileScreen
 import com.jaquisoft.jaquisms.features.pending.PendingScreen
+import com.jaquisoft.jaquisms.features.playground.PlaygroundScreen
 import com.jaquisoft.jaquisms.features.remote.RemoteSmsDetailScreen
 import com.jaquisoft.jaquisms.features.remote.RemoteSmsScreen
 import com.jaquisoft.jaquisms.features.sessions.AuditScreen
@@ -83,6 +87,7 @@ fun JaquiSmsNavHost(
                 onOpenIntegrations = { navController.navigate(Routes.INTEGRATIONS) },
                 onOpenGuide = { navController.navigate(Routes.INTEGRATION_GUIDE) },
                 onOpenAdvanced = { navController.navigate(Routes.ADVANCED_SETTINGS) },
+                onOpenDeveloperTools = { navController.navigate(Routes.DEVELOPER_TOOLS) },
                 onSecretReady = { navController.navigate(Routes.API_KEY_CREATED) },
             )
         }
@@ -139,6 +144,7 @@ fun JaquiSmsNavHost(
                 onOpenSendSms = { navController.navigate(Routes.SEND_SMS) },
                 onOpenWebhooks = { navController.navigate(Routes.WEBHOOKS) },
                 onOpenDocs = { navController.navigate(Routes.DEVELOPER_DOCS) },
+                onOpenDeveloperTools = { navController.navigate(Routes.DEVELOPER_TOOLS) },
             )
         }
         composable(Routes.SEND_SMS) {
@@ -158,6 +164,32 @@ fun JaquiSmsNavHost(
         }
         composable(Routes.DIAGNOSTICS) {
             DiagnosticsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.DEVELOPER_TOOLS) {
+            DeveloperToolsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenIntegrations = { navController.navigate(Routes.INTEGRATIONS) },
+                onOpenWebhooks = { navController.navigate(Routes.WEBHOOKS) },
+                onOpenDocs = { navController.navigate(Routes.DEVELOPER_DOCS) },
+                onOpenExamples = { navController.navigate(Routes.API_EXAMPLES) },
+                onOpenPlayground = { navController.navigate(Routes.PLAYGROUND) },
+                onOpenApiLogs = { navController.navigate(Routes.API_LOGS) },
+                onOpenDiagnostics = { navController.navigate(Routes.DIAGNOSTICS) },
+                onOpenSandbox = { navController.navigate(Routes.SANDBOX_INFO) },
+            )
+        }
+        composable(Routes.API_LOGS) {
+            ApiLogsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.PLAYGROUND) {
+            PlaygroundScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.SANDBOX_INFO) {
+            SandboxInfoScreen(
+                onBack = { navController.popBackStack() },
+                onOpenPlayground = { navController.navigate(Routes.PLAYGROUND) },
+                onCreateTestKey = { navController.navigate(Routes.apiKeyWizard(null)) },
+            )
         }
         composable(Routes.PROFILE) {
             ProfileScreen(onBack = { navController.popBackStack() })

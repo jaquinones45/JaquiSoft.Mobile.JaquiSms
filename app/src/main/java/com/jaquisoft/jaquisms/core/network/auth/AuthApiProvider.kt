@@ -2,6 +2,7 @@ package com.jaquisoft.jaquisms.core.network.auth
 
 import com.jaquisoft.jaquisms.core.deviceauth.DeviceTokenAuthenticator
 import com.jaquisoft.jaquisms.core.network.apikeys.ApiKeyApi
+import com.jaquisoft.jaquisms.core.network.apilogs.ApiLogsApi
 import com.jaquisoft.jaquisms.core.network.dashboard.DashboardApi
 import com.jaquisoft.jaquisms.core.network.deviceauth.DeviceAuthInterceptor
 import com.jaquisoft.jaquisms.core.network.devices.DeviceApi
@@ -55,6 +56,8 @@ class AuthApiProvider @Inject constructor(
     suspend fun deviceApi(): DeviceApi = userRetrofit().create(DeviceApi::class.java)
 
     suspend fun apiKeyApi(): ApiKeyApi = userRetrofit().create(ApiKeyApi::class.java)
+
+    suspend fun apiLogsApi(): ApiLogsApi = userRetrofit().create(ApiLogsApi::class.java)
 
     suspend fun dashboardApi(): DashboardApi = userRetrofit().create(DashboardApi::class.java)
 

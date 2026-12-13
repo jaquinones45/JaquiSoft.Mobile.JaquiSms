@@ -325,6 +325,12 @@ private fun FeatureFlagsDto.toDomain(): FeatureFlags = FeatureFlags(
     biometricSecurityEnabled = biometricSecurityEnabled,
     webhooksUiEnabled = webhooksUiEnabled,
     publicApiDocsEnabled = publicApiDocsEnabled,
+    developerToolsEnabled = developerToolsEnabled,
+    apiLogsEnabled = apiLogsEnabled,
+    apiPlaygroundEnabled = apiPlaygroundEnabled,
+    apiPlaygroundLiveEnabled = apiPlaygroundLiveEnabled,
+    sandboxEnabled = sandboxEnabled,
+    deviceDiagnosticsEnabled = deviceDiagnosticsEnabled,
     note = note,
 )
 

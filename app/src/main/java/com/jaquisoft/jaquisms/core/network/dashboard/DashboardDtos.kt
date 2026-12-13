@@ -142,6 +142,18 @@ data class FeatureFlagsDto(
     val webhooksUiEnabled: Boolean = false,
     @kotlinx.serialization.SerialName("PUBLIC_API_DOCS_ENABLED")
     val publicApiDocsEnabled: Boolean = true,
+    @kotlinx.serialization.SerialName("DEVELOPER_TOOLS_ENABLED")
+    val developerToolsEnabled: Boolean = true,
+    @kotlinx.serialization.SerialName("API_LOGS_ENABLED")
+    val apiLogsEnabled: Boolean = false,
+    @kotlinx.serialization.SerialName("API_PLAYGROUND_ENABLED")
+    val apiPlaygroundEnabled: Boolean = false,
+    @kotlinx.serialization.SerialName("API_PLAYGROUND_LIVE_ENABLED")
+    val apiPlaygroundLiveEnabled: Boolean = false,
+    @kotlinx.serialization.SerialName("SANDBOX_ENABLED")
+    val sandboxEnabled: Boolean = false,
+    @kotlinx.serialization.SerialName("DEVICE_DIAGNOSTICS_ENABLED")
+    val deviceDiagnosticsEnabled: Boolean = true,
     val note: String? = null,
 )
 

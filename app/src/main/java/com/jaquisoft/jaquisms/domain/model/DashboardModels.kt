@@ -77,6 +77,12 @@ data class FeatureFlags(
     val biometricSecurityEnabled: Boolean = false,
     val webhooksUiEnabled: Boolean = false,
     val publicApiDocsEnabled: Boolean = true,
+    val developerToolsEnabled: Boolean = true,
+    val apiLogsEnabled: Boolean = false,
+    val apiPlaygroundEnabled: Boolean = false,
+    val apiPlaygroundLiveEnabled: Boolean = false,
+    val sandboxEnabled: Boolean = false,
+    val deviceDiagnosticsEnabled: Boolean = true,
     val note: String? = null,
 )
 
