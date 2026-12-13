@@ -3,7 +3,7 @@
 // incrementa versionCode/versionName. No publica nada.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -11,6 +11,8 @@ const ROOT = path.resolve(import.meta.dirname, '..');
 const GRADLE_FILE = path.join(ROOT, 'app', 'build.gradle.kts');
 const STATE_FILE = path.join(ROOT, 'docs', 'releases', 'version-state.json');
 const NOTES_DIR = path.join(ROOT, 'docs', 'releases');
+const DEVELOP_BASE = { versionCode: 5, major: 1, minor: 0, patch: 4 };
+const ANDROID_MAX_VERSION_CODE = 2_100_000_000;
 
 const FINGERPRINT_DIRS = ['app/src/main'];
 const FINGERPRINT_FILES = [
@@ -43,6 +45,7 @@ Opciones:
   --build     Compila :app:assembleProdRelease (firmado si hay keystore).
   --force     Incrementa la version aunque no haya cambios.
   --init      Solo registra la huella actual como linea base (no incrementa).
+  --ci-run N  Calcula la version de develop para la ejecucion N de GitHub Actions.
   --help      Muestra esta ayuda.
 
 No publica en R2. Para eso usa scripts/publish-release.mjs con tu token.`);
@@ -50,15 +53,27 @@ No publica en R2. Para eso usa scripts/publish-release.mjs con tu token.`);
 
 function parseArgs(argv) {
   const flags = { dryRun: false, build: false, force: false, init: false, help: false };
-  for (const arg of argv) {
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
     switch (arg) {
       case '--dry-run': flags.dryRun = true; break;
       case '--build': flags.build = true; break;
       case '--force': flags.force = true; break;
       case '--init': flags.init = true; break;
+      case '--ci-run': {
+        const run = argv[++i];
+        if (flags.ciRun || !/^[1-9]\d*$/.test(run ?? '') || !Number.isSafeInteger(Number(run))) {
+          fail('--ci-run requiere un unico numero de ejecucion entero positivo.');
+        }
+        flags.ciRun = Number(run);
+        break;
+      }
       case '--help': case '-h': flags.help = true; break;
       default: fail(`Opcion desconocida: ${arg}`);
     }
+  }
+  if (flags.ciRun && (flags.build || flags.force || flags.init)) {
+    fail('--ci-run solo se puede combinar con --dry-run.');
   }
   return flags;
 }
@@ -93,6 +108,31 @@ function normalizeGradle(text) {
   return text
     .replace(/^(\s*versionCode\s*=\s*)\d+(\s*)$/m, '$1<versionCode>$2')
     .replace(/^(\s*versionName\s*=\s*)"[^"]*"(\s*)$/m, '$1"<versionName>"$2');
+}
+
+function writeGradleVersion(source, version) {
+  const updated = source
+    .replace(/^(\s*versionCode\s*=\s*)\d+(\s*)$/m, `$1${version.versionCode}$2`)
+    .replace(/^(\s*versionName\s*=\s*)"[^"]*"(\s*)$/m, `$1"${version.versionName}"$2`);
+  writeFileSync(GRADLE_FILE, updated, 'utf8');
+}
+
+function prepareDevelopVersion(flags, source, current) {
+  const versionCode = DEVELOP_BASE.versionCode + flags.ciRun;
+  const versionName = `${DEVELOP_BASE.major}.${DEVELOP_BASE.minor}.${DEVELOP_BASE.patch + flags.ciRun}`;
+  if (versionCode > ANDROID_MAX_VERSION_CODE) fail('La version calculada excede el limite de Android.');
+  if (versionCode < current.versionCode ||
+      (versionCode === current.versionCode && versionName !== current.versionName)) {
+    fail(`La version calculada ${versionName} (${versionCode}) entra en conflicto con ${current.versionName} (${current.versionCode}).`);
+  }
+
+  info(`Version de develop: ${versionName} (versionCode ${versionCode}, ejecucion ${flags.ciRun}).`);
+  if (flags.dryRun) return;
+
+  writeGradleVersion(source, { versionCode, versionName });
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `version_name=${versionName}\nversion_code=${versionCode}\n`, 'utf8');
+  }
 }
 
 function fingerprint() {
@@ -170,6 +210,10 @@ if (flags.help) {
 
 const gradleSource = readFileSync(GRADLE_FILE, 'utf8');
 const current = readVersion(gradleSource);
+if (flags.ciRun) {
+  prepareDevelopVersion(flags, gradleSource, current);
+  process.exit(0);
+}
 const currentFingerprint = fingerprint();
 const state = readState();
 const changed = flags.force || !state || state.fingerprint !== currentFingerprint.fingerprint;
@@ -205,10 +249,7 @@ if (flags.dryRun) {
   process.exit(0);
 }
 
-let updatedSource = gradleSource
-  .replace(/^(\s*versionCode\s*=\s*)\d+(\s*)$/m, `$1${next.versionCode}$2`)
-  .replace(/^(\s*versionName\s*=\s*)"[^"]*"(\s*)$/m, `$1"${next.versionName}"$2`);
-writeFileSync(GRADLE_FILE, updatedSource, 'utf8');
+writeGradleVersion(gradleSource, next);
 writeState({ ...next, fingerprint: currentFingerprint.fingerprint });
 
 info(`\nVersion creada: ${next.versionName} (code ${next.versionCode}).`);

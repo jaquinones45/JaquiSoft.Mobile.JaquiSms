@@ -4,9 +4,23 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      develop_run_number:
+        required: true
+        type: number
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+      ANDROID_KEY_ALIAS:
+        required: true
+      ANDROID_KEY_PASSWORD:
+        required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   signed-release:
@@ -15,6 +29,19 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Assign Android version for develop
+        id: version
+        if: inputs.develop_run_number > 0
+        env:
+          DEVELOP_RUN_NUMBER: ${{ inputs.develop_run_number }}
+        run: node scripts/bump-version-if-changed.mjs --ci-run "$DEVELOP_RUN_NUMBER"
 
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
@@ -26,16 +53,16 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Require signing secrets
+      - name: Configure release signing
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           missing=0
           for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
@@ -45,27 +72,21 @@ jobs:
             fi
           done
           [ "$missing" -eq 0 ] || exit 1
-
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > jaquisms-release.jks
-          chmod 600 jaquisms-release.jks
-
-      - name: Write keystore.properties
-        env:
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          cat > keystore.properties <<EOF
-          storeFile=jaquisms-release.jks
-          storePassword=$STORE_PASSWORD
-          keyAlias=$KEY_ALIAS
-          keyPassword=$KEY_PASSWORD
-          EOF
-          chmod 600 keystore.properties
+          umask 077
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > jaquisms-release.jks
+          node <<'NODE'
+          const { writeFileSync } = require('node:fs');
+          const escapeProperty = (value) => value.replace(/[^\x21-\x7e]|\\/g, (character) =>
+            '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'));
+          const properties = {
+            storeFile: 'jaquisms-release.jks',
+            storePassword: process.env.ANDROID_KEYSTORE_PASSWORD,
+            keyAlias: process.env.ANDROID_KEY_ALIAS,
+            keyPassword: process.env.ANDROID_KEY_PASSWORD,
+          };
+          writeFileSync('keystore.properties', Object.entries(properties)
+            .map(([key, value]) => `${key}=${escapeProperty(value)}\n`).join(''), { mode: 0o600 });
+          NODE
 
       - name: Verify tests before packaging
         run: ./gradlew --console=plain :app:testProdReleaseUnitTest
@@ -73,7 +94,52 @@ jobs:
       - name: Build signed artifacts
         run: ./gradlew --console=plain :app:bundleProdRelease :app:assembleProdRelease
 
+      - name: Prepare versioned distribution files
+        if: inputs.develop_run_number > 0
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          apk_dir=app/build/outputs/apk/prod/release
+          output=build/android-distribution
+          mkdir -p "$output"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk_dir/app-prod-release.apk"
+          node <<'NODE'
+          const { readFileSync, writeFileSync } = require('node:fs');
+          const { elements } = JSON.parse(readFileSync('app/build/outputs/apk/prod/release/output-metadata.json', 'utf8'));
+          const { VERSION_NAME, VERSION_CODE, GITHUB_SHA, GITHUB_RUN_NUMBER } = process.env;
+          const apk = elements.find(({ outputFile }) => outputFile === 'app-prod-release.apk');
+          if (!apk || apk.versionName !== VERSION_NAME || apk.versionCode !== Number(VERSION_CODE)) {
+            throw new Error('The APK version does not match the version assigned to this run.');
+          }
+          writeFileSync('build/android-distribution/release.json', JSON.stringify({
+            versionName: VERSION_NAME,
+            versionCode: Number(VERSION_CODE),
+            commit: GITHUB_SHA,
+            runNumber: Number(GITHUB_RUN_NUMBER),
+          }, null, 2) + '\n');
+          NODE
+          cp "$apk_dir/app-prod-release.apk" "$output/JaquiSMS-$VERSION_NAME.apk"
+          cp app/build/outputs/bundle/prodRelease/app-prod-release.aab "$output/JaquiSMS-$VERSION_NAME.aab"
+          for language in es en; do
+            notes="docs/releases/$VERSION_NAME.$language.txt"
+            if [ -s "$notes" ]; then cp "$notes" "$output/"; fi
+          done
+          (cd "$output" && sha256sum "JaquiSMS-$VERSION_NAME.apk" "JaquiSMS-$VERSION_NAME.aab" > SHA256SUMS)
+          printf '### JaquiSMS %s\n\nAndroid versionCode `%s` · Commit `%s`\n' \
+            "$VERSION_NAME" "$VERSION_CODE" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload versioned distribution files
+        if: inputs.develop_run_number > 0
+        uses: actions/upload-artifact@v4
+        with:
+          name: jaquisms-${{ steps.version.outputs.version_name }}-attempt-${{ github.run_attempt }}
+          path: build/android-distribution/
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Upload AAB
+        if: ${{ !inputs.develop_run_number }}
         uses: actions/upload-artifact@v4
         with:
           name: jaquisms-prod-aab
@@ -82,6 +148,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload APK
+        if: ${{ !inputs.develop_run_number }}
         uses: actions/upload-artifact@v4
         with:
           name: jaquisms-prod-apk

@@ -1,0 +1,4 @@
+Home shows SMS sent today, pending messages, and recent server activity for the active account.
+Server history opens with all dates and supports search, filters, and loading more results.
+Connection shows the status of JaquiLead and other apps, along with their name, logo, first recorded connection, and latest activity.
+You can add another app's logo by editing its credential. Apps without a logo display their initial.

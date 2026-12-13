@@ -1,0 +1,4 @@
+Inicio muestra los SMS enviados hoy, los pendientes y la actividad reciente del servidor para la cuenta activa.
+El historial del servidor abre con todos los periodos y mantiene la búsqueda, los filtros y la carga de más resultados.
+Conexión muestra el estado de JaquiLead y de otras aplicaciones, con nombre, logo, primera conexión registrada y última actividad.
+Puedes agregar el logo de otra aplicación al editar su credencial. Si la aplicación no tiene logo, se muestra su inicial.

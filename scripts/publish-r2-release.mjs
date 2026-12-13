@@ -25,7 +25,7 @@ const MAX_JAVA = 23;
 
 function javaMajorVersion(javaHome) {
   const javaBin = path.join(javaHome, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
-  const result = spawnSync(`"${javaBin}"`, ['-version'], { encoding: 'utf8', shell: true });
+  const result = spawnSync(javaBin, ['-version'], { encoding: 'utf8' });
   const output = `${result.stderr || ''}${result.stdout || ''}`;
   const match = output.match(/version "(\d+)/);
   return match ? Number(match[1]) : null;
@@ -87,6 +87,8 @@ function parseArgs(argv) {
     switch (arg) {
       case '--notes-es': args.notesEs = next(); break;
       case '--notes-en': args.notesEn = next(); break;
+      case '--apk': args.apk = path.resolve(next()); break;
+      case '--expected-version': args.expectedVersion = next(); break;
       case '--public-base-url': args.publicBaseUrl = next().replace(/\/+$/, ''); break;
       case '--channel': args.channel = next(); break;
       case '--skip-build': args.skipBuild = true; break;
@@ -101,6 +103,8 @@ function parseArgs(argv) {
 Opciones:
   --channel stable|beta       Canal del manifiesto (por defecto stable)
   --skip-build                No ejecutar :app:assembleProdRelease
+  --apk <archivo>             Usa un APK prod firmado de GitHub Actions
+  --expected-version <x.y.z>  Versión requerida al usar --apk
   --skip-exists-check         No comprobar por HTTPS si el APK ya existe
   --dry-run                   Generar manifiestos y mostrar comandos sin subir
 
@@ -116,6 +120,7 @@ Variables de entorno:
     }
   }
   if (!args.notesEs || !args.notesEn) fail('--notes-es y --notes-en son obligatorios.');
+  if (args.apk && !args.expectedVersion) fail('--apk requiere --expected-version.');
   if (!args.publicBaseUrl) fail('--public-base-url es obligatorio.');
   if (!['stable', 'beta'].includes(args.channel)) fail('--channel debe ser stable o beta.');
   if (!args.publicBaseUrl.startsWith('https://')) fail('--public-base-url debe usar HTTPS.');
@@ -136,11 +141,12 @@ function quoteArg(value) {
 function run(command, args, options = {}) {
   const printable = args.map(quoteArg).join(' ');
   info(`> ${command} ${printable}`);
-  const result = spawnSync(command, args.map(quoteArg), {
+  const shell = options.shell ?? true;
+  const result = spawnSync(command, shell ? args.map(quoteArg) : args, {
     cwd: ROOT,
     stdio: options.capture ? 'pipe' : 'inherit',
     encoding: 'utf8',
-    shell: true,
+    shell,
     env: { ...process.env, ...(JAVA_HOME ? { JAVA_HOME } : {}) },
   });
   if (result.status !== 0) {
@@ -198,41 +204,47 @@ async function fetchText(url) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
+  const apkFile = args.apk ?? SIGNED_APK;
 
-  if (!existsSync(path.join(ROOT, 'keystore.properties'))) {
-    fail('No existe keystore.properties. Consulta docs/ANDROID_SIGNING.md y configura la firma antes de publicar.');
-  }
-  const storeFile = keystoreStoreFile();
-  if (!existsSync(storeFile)) {
-    fail(`El keystore de keystore.properties no existe: ${storeFile}\nCorrige storeFile (ruta absoluta con barras normales, por ejemplo C:/Users/jaqui/keys/jaquisms-release.jks) o genera la clave antes de publicar.`);
+  if (!args.apk) {
+    if (!existsSync(path.join(ROOT, 'keystore.properties'))) {
+      fail('No existe keystore.properties. Consulta docs/ANDROID_SIGNING.md y configura la firma antes de publicar.');
+    }
+    const storeFile = keystoreStoreFile();
+    if (!existsSync(storeFile)) {
+      fail(`El keystore de keystore.properties no existe: ${storeFile}\nCorrige storeFile (ruta absoluta con barras normales, por ejemplo C:/Users/jaqui/keys/jaquisms-release.jks) o genera la clave antes de publicar.`);
+    }
+    if (!args.skipBuild) {
+      run(process.platform === 'win32' ? 'gradlew.bat' : './gradlew', [':app:assembleProdRelease']);
+    }
   }
 
-  if (!args.skipBuild) {
-    run(process.platform === 'win32' ? 'gradlew.bat' : './gradlew', [':app:assembleProdRelease']);
-  }
-
-  if (!existsSync(SIGNED_APK)) {
-    if (existsSync(UNSIGNED_APK)) {
+  if (!existsSync(apkFile) || !statSync(apkFile).isFile()) {
+    if (!args.apk && existsSync(UNSIGNED_APK)) {
       fail(`Solo existe ${path.relative(ROOT, UNSIGNED_APK)}. Revisa keystore.properties y la ruta del keystore.`);
     }
-    fail(`No existe ${path.relative(ROOT, SIGNED_APK)}. Compila con :app:assembleProdRelease.`);
+    fail(`No se encontró el APK firmado: ${path.relative(ROOT, apkFile)}.`);
   }
 
   const tools = buildToolsDir();
-  const apksigner = path.join(tools, process.platform === 'win32' ? 'apksigner.bat' : 'apksigner');
+  const java = path.join(JAVA_HOME, 'bin', process.platform === 'win32' ? 'java.exe' : 'java');
+  const apksigner = path.join(tools, 'lib', 'apksigner.jar');
   const aapt2 = path.join(tools, process.platform === 'win32' ? 'aapt2.exe' : 'aapt2');
 
-  const certs = run(apksigner, ['verify', '--verbose', '--print-certs', SIGNED_APK], { capture: true });
+  const certs = run(java, ['-jar', apksigner, 'verify', '--verbose', '--print-certs', apkFile], { capture: true, shell: false });
   if (/Android Debug/i.test(certs)) fail('El APK está firmado con la clave de debug. No se publica.');
   info('Firma verificada (release).');
 
-  const badging = run(aapt2, ['dump', 'badging', SIGNED_APK], { capture: true });
+  const badging = run(aapt2, ['dump', 'badging', apkFile], { capture: true, shell: false });
   const packageMatch = badging.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/m);
   if (!packageMatch) fail('No se pudo leer el badging del APK.');
   const [, packageName, versionCodeRaw, versionName] = packageMatch;
   if (packageName !== EXPECTED_PACKAGE) fail(`Paquete inesperado: ${packageName}. Se esperaba ${EXPECTED_PACKAGE}.`);
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(versionName) || /-dev$|-staging$/.test(versionName)) {
     fail(`versionName no publicable: ${versionName}.`);
+  }
+  if (args.expectedVersion && versionName !== args.expectedVersion) {
+    fail(`El APK declara ${versionName}, pero la versión solicitada es ${args.expectedVersion}.`);
   }
   const versionCode = Number(versionCodeRaw);
   const minSdkMatch = badging.match(/^minSdkVersion:'(\d+)'/m);
@@ -243,9 +255,9 @@ async function main() {
     ? nativeMatch[1].split(/\s+/).map((value) => value.replace(/'/g, '')).filter(Boolean)
     : ['universal'];
 
-  const buffer = readFileSync(SIGNED_APK);
+  const buffer = readFileSync(apkFile);
   const sha256 = createHash('sha256').update(buffer).digest('hex');
-  const sizeBytes = statSync(SIGNED_APK).size;
+  const sizeBytes = buffer.length;
   const notesEs = readNotes(path.resolve(ROOT, args.notesEs), 'es');
   const notesEn = readNotes(path.resolve(ROOT, args.notesEn), 'en');
 
@@ -298,6 +310,8 @@ async function main() {
   const latestFile = path.join(outputDir, 'latest.json');
   const historyFile = path.join(outputDir, 'releases.json');
   const checksumFile = path.join(outputDir, `JaquiSMS-${versionName}.apk.sha256`);
+  const uploadApk = path.join(outputDir, `JaquiSMS-${versionName}.apk`);
+  writeFileSync(uploadApk, buffer);
   writeFileSync(latestFile, `${JSON.stringify(manifest, null, 2)}\n`);
   writeFileSync(historyFile, `${JSON.stringify({ releases: [manifest, ...history] }, null, 2)}\n`);
   writeFileSync(checksumFile, `${sha256}  JaquiSMS-${versionName}.apk\n`);
@@ -309,7 +323,7 @@ async function main() {
   info(`Manifiestos generados en ${path.relative(ROOT, outputDir)}`);
 
   const uploads = [
-    [SIGNED_APK, `${BUCKET}/${releasePath}`, 'application/vnd.android.package-archive', 'public, max-age=31536000, immutable'],
+    [uploadApk, `${BUCKET}/${releasePath}`, 'application/vnd.android.package-archive', 'public, max-age=31536000, immutable'],
     [checksumFile, `${BUCKET}/${PREFIX}/releases/${versionName}/JaquiSMS-${versionName}.apk.sha256`, 'text/plain; charset=utf-8', 'public, max-age=31536000, immutable'],
     [historyFile, `${BUCKET}/${PREFIX}/releases.json`, 'application/json', 'public, max-age=300'],
     [latestFile, `${BUCKET}/${PREFIX}/latest.json`, 'application/json', 'public, max-age=60, must-revalidate'],
@@ -328,7 +342,7 @@ async function main() {
   }
 
   for (const [file, key, contentType, cacheControl] of uploads) {
-    run(WRANGLER, ['r2', 'object', 'put', key, '--file', file, '--content-type', contentType, '--cache-control', cacheControl, '--remote']);
+    run(WRANGLER, ['r2', 'object', 'put', key, '--file', path.relative(ROOT, file), '--content-type', contentType, '--cache-control', cacheControl, '--remote']);
   }
 
   const published = JSON.parse(await fetchText(`${args.publicBaseUrl}/${PREFIX}/latest.json?ts=${Date.now()}`));

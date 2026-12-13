@@ -31,6 +31,7 @@ Opciones:
   --build                  Recompila :app:assembleProdRelease antes de publicar
                            (sin esta bandera reutiliza el APK ya compilado y
                            verifica que su version coincida)
+  --apk <archivo>          Usa el APK firmado de GitHub Actions. Indica su version.
   --dry-run                Muestra lo que haria sin subir nada
   --channel <canal>        Canal de publicacion (por defecto: stable)
   --public-base-url <url>  URL publica de R2 (por defecto el host de JaquiSMS)
@@ -39,6 +40,7 @@ Opciones:
 Ejemplos (PowerShell):
   node scripts/publish-release.mjs                # publica la version actual
   node scripts/publish-release.mjs --build        # recompila y publica
+  node scripts/publish-release.mjs 1.0.5 --apk ruta/JaquiSMS-1.0.5.apk --dry-run
   node scripts/publish-release.mjs --dry-run      # prueba sin subir`);
 }
 
@@ -54,6 +56,12 @@ function parseArgs(argv) {
     const arg = argv[i];
     switch (arg) {
       case '--build': options.build = true; break;
+      case '--apk': {
+        const file = argv[++i];
+        if (!file || file.startsWith('--') || options.apk) fail('--apk requiere un unico archivo.');
+        options.apk = path.resolve(file);
+        break;
+      }
       case '--dry-run': options.dryRun = true; break;
       case '--channel': options.channel = argv[++i] || fail('--channel requiere un valor.'); break;
       case '--public-base-url': options.publicBaseUrl = argv[++i] || fail('--public-base-url requiere un valor.'); break;
@@ -91,10 +99,14 @@ function ensureSystemCa() {
 }
 
 const options = parseArgs(process.argv.slice(2));
-const gradle = gradleVersion();
-const version = options.version || gradle.versionName;
+if (options.apk && (options.build || !options.version || !existsSync(options.apk))) {
+  fail('Para usar --apk, indica la version, un archivo existente y omite --build.');
+}
+const gradle = options.apk ? null : gradleVersion();
+const version = options.version || gradle?.versionName;
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) fail(`Version invalida: ${version}.`);
 
-if (version !== gradle.versionName) {
+if (gradle && version !== gradle.versionName) {
   fail(`pediste ${version} pero app/build.gradle.kts declara ${gradle.versionName} (versionCode ${gradle.versionCode}).\nActualiza versionCode/versionName o publica ${gradle.versionName}.`);
 }
 
@@ -106,7 +118,7 @@ for (const notes of [notesEs, notesEn]) {
   }
 }
 
-if (!options.build) {
+if (gradle && !options.build) {
   const built = builtApkVersion();
   if (built.versionName !== version || built.versionCode !== gradle.versionCode) {
     fail(`El APK compilado es ${built.versionName} (versionCode ${built.versionCode}) pero el proyecto esta en ${version} (versionCode ${gradle.versionCode}).\nPublica con --build.`);
@@ -120,9 +132,9 @@ if (!options.dryRun) {
   }
 }
 
-info(`Version: ${version} (versionCode ${gradle.versionCode})`);
+info(`Version: ${version}${gradle ? ` (versionCode ${gradle.versionCode})` : ''}`);
 info(`Notas:   ${notesEs} / ${notesEn}`);
-info(`Build:   ${options.build ? 'recompilar' : 'reutilizar APK compilado'}`);
+info(`Build:   ${options.apk ?? (options.build ? 'recompilar' : 'reutilizar APK compilado')}`);
 info(`Destino: ${options.channel}${options.dryRun ? ' (dry-run)' : ''} -> ${options.publicBaseUrl}`);
 
 if (options.build && process.platform === 'win32') {
@@ -137,7 +149,8 @@ const childArgs = [
   '--public-base-url', options.publicBaseUrl,
   '--channel', options.channel,
 ];
-if (!options.build) childArgs.push('--skip-build');
+if (options.apk) childArgs.push('--apk', options.apk, '--expected-version', version);
+else if (!options.build) childArgs.push('--skip-build');
 if (options.dryRun) childArgs.push('--dry-run');
 
 const result = spawnSync(process.execPath, childArgs, {

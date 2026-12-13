@@ -1,5 +1,32 @@
 # Versionado automático
 
+En GitHub, cada push a `develop` inicia **android-develop-release**. La primera
+ejecución genera `1.0.5` con `versionCode 6`. Cada ejecución nueva suma uno al
+parche y al código de versión. Al reintentar una ejecución se conserva la versión
+asignada. El cálculo solo cambia los archivos del runner.
+
+En la ejecución de GitHub Actions, **Artifacts** contiene el APK y el AAB de
+producción firmados, `SHA256SUMS`, `release.json` con el commit de origen y las
+notas ES/EN de esa versión si ya están en el repositorio. Se usan los cuatro
+[secretos de firma Android](production/ANDROID_SIGNING.md#ci) del repositorio.
+Las etiquetas `v*` y el disparo manual de **android-release** usan la versión
+del checkout.
+
+Para publicar en R2, descarga el artefacto de GitHub Actions y prepara
+`docs/releases/<versión>.es.txt` y `.en.txt`. Desde el repositorio móvil, usa la
+versión y la ruta del APK descargado:
+
+```powershell
+node scripts/publish-release.mjs 1.0.5 --apk "C:/ruta/JaquiSMS-1.0.5.apk" --dry-run
+```
+
+Si el ensayo valida el APK, repite el comando sin `--dry-run` con las credenciales
+de R2 configuradas. Cuando una versión depende de cambios en la API, comprueba
+el backend antes de distribuirla. El publicador comprueba la versión y la firma
+del APK, y rechaza códigos menores o iguales al último publicado.
+
+## Versionado local
+
 `scripts/bump-version-if-changed.mjs` revisa si las fuentes de la app cambiaron
 desde la última versión registrada y, solo si cambió algo, incrementa
 `versionCode` (+1) y el último número de `versionName` (1.0.2 → 1.0.3).
@@ -41,7 +68,7 @@ Resultado esperado:
   `keystore.properties`). Si estás en Windows y R8 falla por bloqueo de
   archivos de OneDrive, ejecuta antes `.\gradlew.bat --stop`.
 
-## Flujo recomendado
+## Flujo de compilación local
 
 1. `node scripts\bump-version-if-changed.mjs` al terminar cambios de la app.
 2. Escribir las notas ES/EN de la versión nueva.
@@ -51,3 +78,7 @@ Resultado esperado:
 
 Si publicaste sin correr el script (por ejemplo, subiste la versión a mano),
 ejecuta `--init` para alinear la línea base con la versión actual.
+
+Usa la numeración de **android-develop-release** para las publicaciones de
+`develop`. Una publicación manual que adelante el código exigirá alcanzar un
+código mayor antes de volver a publicar un artefacto de GitHub Actions.
