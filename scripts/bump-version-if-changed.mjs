@@ -40,19 +40,25 @@ Compara app/src/main y los archivos de build con la huella guardada en
 docs/releases/version-state.json. Si cambiaron, sube versionCode (+1) y el
 ultimo numero de versionName (1.0.2 -> 1.0.3).
 
+Al incrementar, crea las notas ES/EN de la version nueva a partir de los
+commits posteriores al gitHead guardado. Las notas existentes nunca se
+sobrescriben.
+
 Opciones:
-  --dry-run   Muestra que haria, sin escribir nada.
-  --build     Compila :app:assembleProdRelease (firmado si hay keystore).
-  --force     Incrementa la version aunque no haya cambios.
-  --init      Solo registra la huella actual como linea base (no incrementa).
-  --ci-run N  Calcula la version de develop para la ejecucion N de GitHub Actions.
-  --help      Muestra esta ayuda.
+  --dry-run     Muestra que haria, sin escribir nada.
+  --build       Compila :app:assembleProdRelease (firmado si hay keystore).
+  --force       Incrementa la version aunque no haya cambios.
+  --init        Solo registra la huella actual como linea base (no incrementa).
+  --notes-only  Solo genera las notas de la siguiente version (no incrementa).
+  --no-notes    Incrementa la version sin generar notas.
+  --ci-run N    Calcula la version de develop para la ejecucion N de GitHub Actions.
+  --help        Muestra esta ayuda.
 
 No publica en R2. Para eso usa scripts/publish-release.mjs con tu token.`);
 }
 
 function parseArgs(argv) {
-  const flags = { dryRun: false, build: false, force: false, init: false, help: false };
+  const flags = { dryRun: false, build: false, force: false, init: false, notesOnly: false, noNotes: false, help: false };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     switch (arg) {
@@ -60,6 +66,8 @@ function parseArgs(argv) {
       case '--build': flags.build = true; break;
       case '--force': flags.force = true; break;
       case '--init': flags.init = true; break;
+      case '--notes-only': flags.notesOnly = true; break;
+      case '--no-notes': flags.noNotes = true; break;
       case '--ci-run': {
         const run = argv[++i];
         if (flags.ciRun || !/^[1-9]\d*$/.test(run ?? '') || !Number.isSafeInteger(Number(run))) {
@@ -72,8 +80,14 @@ function parseArgs(argv) {
       default: fail(`Opcion desconocida: ${arg}`);
     }
   }
-  if (flags.ciRun && (flags.build || flags.force || flags.init)) {
+  if (flags.ciRun && (flags.build || flags.force || flags.init || flags.notesOnly || flags.noNotes)) {
     fail('--ci-run solo se puede combinar con --dry-run.');
+  }
+  if (flags.notesOnly && (flags.build || flags.init || flags.dryRun)) {
+    fail('--notes-only solo se puede combinar con --force.');
+  }
+  if (flags.noNotes && flags.notesOnly) {
+    fail('--no-notes no se puede combinar con --notes-only.');
   }
   return flags;
 }
@@ -189,6 +203,58 @@ function writeState(state) {
   writeFileSync(STATE_FILE, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
 }
 
+const NOTE_SKIP_PATTERN = /^(chore|ci|build|test|docs)(\([^)]*\))?!?:/i;
+const CONVENTIONAL_PREFIX = /^[a-z]+(\([^)]*\))?!?:\s*/i;
+
+function noteLinesFromCommits(baseHead) {
+  if (!baseHead) return { lines: [], reason: 'version-state.json no tiene gitHead' };
+  const known = spawnSync('git', ['cat-file', '-e', `${baseHead}^{commit}`], { cwd: ROOT });
+  if (known.status !== 0) {
+    return { lines: [], reason: `el commit ${baseHead.slice(0, 7)} no existe en este clon` };
+  }
+  const result = spawnSync('git', ['log', `${baseHead}..HEAD`, '--no-merges', '--reverse', '--pretty=format:%s'], {
+    cwd: ROOT,
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) return { lines: [], reason: 'git log fallo' };
+
+  const seen = new Set();
+  const lines = [];
+  for (const raw of result.stdout.split(/\r?\n/)) {
+    const subject = raw.trim();
+    if (!subject || NOTE_SKIP_PATTERN.test(subject)) continue;
+    const text = subject.replace(CONVENTIONAL_PREFIX, '').trim();
+    if (!text || seen.has(text.toLowerCase())) continue;
+    seen.add(text.toLowerCase());
+    lines.push(text.charAt(0).toUpperCase() + text.slice(1));
+  }
+  return { lines, reason: null };
+}
+
+function generateNotes(versionName, baseHead) {
+  const targets = [
+    { label: 'ES', file: path.join(NOTES_DIR, `${versionName}.es.txt`) },
+    { label: 'EN', file: path.join(NOTES_DIR, `${versionName}.en.txt`) },
+  ];
+  const missing = targets.filter(({ file }) => !existsSync(file));
+  if (missing.length === 0) {
+    info(`\nLas notas ES/EN de ${versionName} ya existen; no se modifican.`);
+    return;
+  }
+
+  const { lines, reason } = noteLinesFromCommits(baseHead);
+  if (lines.length === 0) {
+    info(`\nNo pude generar notas automaticas: ${reason ?? 'no hay commits nuevos desde la ultima version'}.`);
+    info('Haz commit de los cambios o escribe las notas a mano antes de publicar.');
+    return;
+  }
+
+  for (const { file } of missing) writeFileSync(file, `${lines.join('\n')}\n`, 'utf8');
+  info(`\nNotas generadas para ${versionName} (${missing.map((t) => t.label).join('/')}) desde commits:`);
+  for (const line of lines) info(`  - ${line}`);
+  info('Revisa y traduce la version EN antes de publicar.');
+}
+
 function build() {
   const isWindows = process.platform === 'win32';
   const command = isWindows ? 'gradlew.bat' : './gradlew';
@@ -249,8 +315,15 @@ if (flags.dryRun) {
   process.exit(0);
 }
 
+if (flags.notesOnly) {
+  generateNotes(next.versionName, state?.gitHead);
+  info(`\n--notes-only: la version sigue en ${current.versionName} (code ${current.versionCode}).`);
+  process.exit(0);
+}
+
 writeGradleVersion(gradleSource, next);
 writeState({ ...next, fingerprint: currentFingerprint.fingerprint });
+if (!flags.noNotes) generateNotes(next.versionName, state?.gitHead);
 
 info(`\nVersion creada: ${next.versionName} (code ${next.versionCode}).`);
 info(`Estado guardado en ${path.relative(ROOT, STATE_FILE)}.`);
@@ -263,7 +336,7 @@ if (missingNotes.length > 0) {
   for (const file of missingNotes) info(`  - ${path.relative(ROOT, file)}`);
 }
 info('\nSiguientes pasos:');
-info('  1. Escribe las notas ES/EN de esta version (una vineta por linea).');
+info('  1. Revisa y traduce las notas ES/EN de esta version (una vineta por linea).');
 info('  2. Revisa el checklist en docs/production/RELEASE_CHECKLIST.md.');
 info('  3. Compila y publica: node scripts/publish-release.mjs --dry-run');
 

@@ -31,6 +31,13 @@ del APK, y rechaza códigos menores o iguales al último publicado.
 desde la última versión registrada y, solo si cambió algo, incrementa
 `versionCode` (+1) y el último número de `versionName` (1.0.2 → 1.0.3).
 
+Al incrementar, también crea `docs/releases/<versión>.es.txt` y `.en.txt` con
+los asuntos de los commits posteriores al `gitHead` guardado en
+`version-state.json`. Omite commits internos (`chore`, `ci`, `build`, `test`,
+`docs`), quita el prefijo convencional y elimina duplicados. Las notas que ya
+existen nunca se sobrescriben; si no hay commits nuevos, avisa y no inventa
+contenido. Revisa y traduce la versión EN antes de publicar.
+
 No publica ni sube nada: eso sigue siendo `scripts/publish-release.mjs`, que
 exige tu token de R2.
 
@@ -52,9 +59,11 @@ cd C:\Users\jaqui\OneDrive\Documentos\JaquiSoft\Apps\JaquiSms\JaquiSoft.Mobile.J
 $env:JAVA_HOME = "C:\Users\jaqui\.jdks\jdk-17.0.21.1+2"
 
 node scripts\bump-version-if-changed.mjs --dry-run   # muestra qué haría
-node scripts\bump-version-if-changed.mjs             # incrementa si hay cambios
+node scripts\bump-version-if-changed.mjs             # incrementa y genera notas
 node scripts\bump-version-if-changed.mjs --build     # además compila prodRelease
 node scripts\bump-version-if-changed.mjs --force     # incrementa aunque no haya cambios
+node scripts\bump-version-if-changed.mjs --notes-only  # solo genera notas (con --force)
+node scripts\bump-version-if-changed.mjs --no-notes  # incrementa sin generar notas
 node scripts\bump-version-if-changed.mjs --init      # solo registra línea base
 ```
 
@@ -62,16 +71,17 @@ Resultado esperado:
 
 - **Sin cambios:** no toca la versión y termina con código 0.
 - **Con cambios:** reescribe `app/build.gradle.kts`, actualiza
-  `version-state.json`, avisa si faltan `docs/releases/<versión>.es.txt` y
-  `.en.txt`, y recuerda los siguientes pasos del release.
+  `version-state.json`, genera las notas ES/EN si faltan (antes de compilar),
+  avisa si no pudo generarlas y recuerda los siguientes pasos del release.
 - **`--build`:** ejecuta `:app:assembleProdRelease` (firmado si existe
   `keystore.properties`). Si estás en Windows y R8 falla por bloqueo de
   archivos de OneDrive, ejecuta antes `.\gradlew.bat --stop`.
 
 ## Flujo de compilación local
 
-1. `node scripts\bump-version-if-changed.mjs` al terminar cambios de la app.
-2. Escribir las notas ES/EN de la versión nueva.
+1. `node scripts\bump-version-if-changed.mjs --build` al terminar cambios de la
+   app: incrementa la versión, genera las notas desde los commits y compila.
+2. Revisar y traducir las notas ES/EN de la versión nueva.
 3. `.\gradlew.bat :app:testProdReleaseUnitTest :app:lintProdRelease`
 4. `node scripts\publish-release.mjs --dry-run` y luego sin `--dry-run` con tu
    `CLOUDFLARE_API_TOKEN` (esto lo ejecuta el titular).

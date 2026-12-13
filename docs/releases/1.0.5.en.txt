@@ -1,0 +1,3 @@
+The app is now named JaquiSMS in the launcher and settings.
+New adaptive icon using the official favicon artwork and colors.
+Home, onboarding, and splash show the logo in light and dark theme.
