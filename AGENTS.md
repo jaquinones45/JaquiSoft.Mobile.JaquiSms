@@ -84,8 +84,14 @@ Envío remoto: `SMS_JOB_PROCESSOR.md`, `SMS_EXECUTION_GUARD.md`, `SMS_CALLBACKS_
 
 ## Verificación
 
-Antes de cerrar un cambio: compilar (`assembleDebug`), ejecutar unitarias y revisar que
-las pantallas nuevas tengan estados de carga/vacío/error. Las pruebas físicas de SMS solo
+Ejecuta `pnpm verify` antes de crear un commit. El comando ejecuta lint y las pruebas de
+`devDebug` y `prodRelease`, compila los APK de ambas variantes y genera el AAB de producción.
+Ejecuta `pnpm hooks:install` una vez por clon para activar el mismo control en `pre-commit`.
+El hook detiene el commit si falla una tarea o si los archivos de Android o CI difieren
+de los archivos preparados para el commit. Para ejecutar con la caché local, usa
+`pnpm verify --offline` y define `ROBOLECTRIC_DEPS` si tienes los JAR de Robolectric en disco.
+
+Revisa que las pantallas nuevas tengan estados de carga, vacío y error. Las pruebas físicas de SMS solo
 con autorización del propietario y un destinatario de prueba; de lo contrario, documentarlas como pendientes.
 ## Fase 07 (28 nov 2026)
 

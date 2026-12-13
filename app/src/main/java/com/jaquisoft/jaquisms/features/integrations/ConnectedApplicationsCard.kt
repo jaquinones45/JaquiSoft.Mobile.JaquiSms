@@ -16,8 +16,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -153,9 +156,9 @@ private fun ApplicationLogo(name: String, jaquiLead: Boolean, url: String?) {
         Image(painterResource(R.drawable.logo_jaquilead), null, size)
         return
     }
-    val logo by produceState<ImageBitmap?>(null, url) {
-        value = null
-        value = url?.let { withContext(Dispatchers.IO) { loadApplicationLogo(it) } }
+    var logo by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url) {
+        logo = url?.let { withContext(Dispatchers.IO) { loadApplicationLogo(it) } }
     }
     val image = logo
     if (image != null) {

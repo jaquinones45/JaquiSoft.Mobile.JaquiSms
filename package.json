@@ -1,0 +1,9 @@
+{
+  "name": "jaquisms-mobile",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "scripts": {
+    "verify": "node scripts/verify-android.mjs",
+    "hooks:install": "git config --local core.hooksPath .githooks"
+  }
+}
