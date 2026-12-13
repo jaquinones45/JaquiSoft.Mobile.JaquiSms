@@ -14,6 +14,7 @@ import com.jaquisoft.jaquisms.core.gateway.GatewayManager
 import com.jaquisoft.jaquisms.core.gateway.GatewayRuntimeState
 import com.jaquisoft.jaquisms.core.gateway.GatewayService
 import com.jaquisoft.jaquisms.core.network.auth.ApiResult
+import com.jaquisoft.jaquisms.core.network.auth.AppErrorCode
 import com.jaquisoft.jaquisms.core.permissions.SimProvider
 import com.jaquisoft.jaquisms.core.permissions.SimSelection
 import com.jaquisoft.jaquisms.core.permissions.SmsPermissionManager
@@ -26,8 +27,6 @@ import com.jaquisoft.jaquisms.data.repository.DashboardRepository
 import com.jaquisoft.jaquisms.data.repository.DeviceRepository
 import com.jaquisoft.jaquisms.data.repository.HealthRepository
 import com.jaquisoft.jaquisms.data.repository.SettingsRepository
-import com.jaquisoft.jaquisms.data.repository.SmsRepository
-import com.jaquisoft.jaquisms.data.repository.SmsStats
 import com.jaquisoft.jaquisms.domain.model.ActivityEntry
 import com.jaquisoft.jaquisms.domain.model.ApiKeyStatus
 import com.jaquisoft.jaquisms.domain.model.DashboardDevice
@@ -41,7 +40,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -56,7 +55,6 @@ data class DashboardUiState(
     val selectedSimId: Int? = null,
     val selectedSim: SimSubscription? = null,
     val simMissing: Boolean = false,
-    val stats: SmsStats = SmsStats(),
     val lastCheckedAt: Long? = null,
     val lastRecoveryAt: Long? = null,
     val wsState: ConnectionState = ConnectionState.DISCONNECTED,
@@ -73,7 +71,8 @@ data class DashboardUiState(
     val gateway: GatewayRuntimeState = GatewayRuntimeState(),
     val serverSummary: DashboardSummary? = null,
     val serverDevices: List<DashboardDevice> = emptyList(),
-    val activity: List<ActivityEntry> = emptyList(),
+    val activity: List<ActivityEntry>? = null,
+    val activityError: AppErrorCode? = null,
     val features: FeatureFlags? = null,
     val serverError: String? = null,
 ) {
@@ -90,7 +89,6 @@ class DashboardViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val healthRepository: HealthRepository,
     private val settingsRepository: SettingsRepository,
-    private val smsRepository: SmsRepository,
     private val permissions: SmsPermissionManager,
     private val simProvider: SimProvider,
     private val networkMonitor: NetworkMonitor,
@@ -124,11 +122,6 @@ class DashboardViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            smsRepository.observeStats(startOfToday()).collect { stats ->
-                _state.update { it.copy(stats = stats) }
-            }
-        }
-        viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 _state.update {
                     it.copy(
@@ -150,13 +143,12 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             gateway.state.collect { runtime -> _state.update { it.copy(gateway = runtime) } }
         }
-        refresh(null)
     }
 
     fun refresh(activity: Activity?) {
         if (_state.value.checking) return
         viewModelScope.launch {
-            _state.update { it.copy(checking = true) }
+            _state.update { it.copy(checking = true, activityError = null) }
 
             val settings = settingsRepository.current()
             val online = networkMonitor.isOnline()
@@ -192,7 +184,8 @@ class DashboardViewModel @Inject constructor(
             var activeKeyCount = _state.value.activeKeyCount
             var serverSummary = _state.value.serverSummary
             var serverDevices = _state.value.serverDevices
-            var activity = _state.value.activity
+            var recentActivity = _state.value.activity
+            var activityError: AppErrorCode? = null
             var features = _state.value.features
             var serverError: String? = null
             if (online) {
@@ -206,7 +199,9 @@ class DashboardViewModel @Inject constructor(
 
                     is ApiResult.Failure -> Unit
                 }
-                when (val result = dashboard.summary()) {
+                val zone = ZoneId.systemDefault()
+                val todayFrom = LocalDate.now(zone).atStartOfDay(zone).toInstant().toString()
+                when (val result = dashboard.summary(todayFrom)) {
                     is ApiResult.Success -> serverSummary = result.value
                     is ApiResult.Failure ->
                         serverError = result.error.message
@@ -217,8 +212,8 @@ class DashboardViewModel @Inject constructor(
                     is ApiResult.Failure -> Unit
                 }
                 when (val result = dashboard.activity(8)) {
-                    is ApiResult.Success -> activity = result.value
-                    is ApiResult.Failure -> Unit
+                    is ApiResult.Success -> recentActivity = result.value
+                    is ApiResult.Failure -> activityError = result.error.code
                 }
                 when (val result = dashboard.features()) {
                     is ApiResult.Success -> features = result.value
@@ -246,7 +241,8 @@ class DashboardViewModel @Inject constructor(
                     activeKeyCount = activeKeyCount,
                     serverSummary = serverSummary,
                     serverDevices = serverDevices,
-                    activity = activity,
+                    activity = recentActivity,
+                    activityError = activityError,
                     features = features,
                     serverError = serverError,
                 )
@@ -282,12 +278,4 @@ class DashboardViewModel @Inject constructor(
 
     fun openAppSettings() = permissions.openAppSettings()
 
-    companion object {
-        fun startOfToday(): Long = Instant.now()
-            .atZone(ZoneId.systemDefault())
-            .toLocalDate()
-            .atStartOfDay(ZoneId.systemDefault())
-            .toInstant()
-            .toEpochMilli()
-    }
 }

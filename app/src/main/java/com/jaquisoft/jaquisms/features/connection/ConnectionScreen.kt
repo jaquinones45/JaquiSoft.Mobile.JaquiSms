@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
 import com.jaquisoft.jaquisms.core.designsystem.EmptyState
@@ -48,6 +49,7 @@ import com.jaquisoft.jaquisms.domain.model.ApiKeyInfo
 import com.jaquisoft.jaquisms.domain.model.DeviceConnectionStatus
 import com.jaquisoft.jaquisms.domain.model.DeviceSummary
 import com.jaquisoft.jaquisms.features.auth.message
+import com.jaquisoft.jaquisms.features.integrations.ConnectedApplicationsCard
 import com.jaquisoft.jaquisms.features.integrations.label
 import com.jaquisoft.jaquisms.features.integrations.tone
 
@@ -69,6 +71,11 @@ fun ConnectionScreen(
     var showDevicePicker by remember { mutableStateOf(false) }
     var showReplaceDialog by remember { mutableStateOf(false) }
 
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh()
+        onPauseOrDispose { }
+    }
+
     LaunchedEffect(state.goToSecret) {
         if (state.goToSecret) {
             viewModel.consumeSecretNavigation()
@@ -87,6 +94,15 @@ fun ConnectionScreen(
             subtitle = stringResource(R.string.connection_subtitle),
         )
         Spacer(Modifier.height(Spacing.xl))
+
+        ConnectedApplicationsCard(
+            applications = state.integrations,
+            loading = state.integrationsLoading,
+            error = state.integrationsError,
+            onOpenKey = onOpenApiKey.takeIf { state.canManage },
+            onRetry = viewModel::refresh,
+        )
+        Spacer(Modifier.height(Spacing.md))
 
         state.error?.let { error ->
             Text(

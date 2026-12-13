@@ -25,7 +25,26 @@ data class ApiKeyDto(
     val expiresAt: String? = null,
     val revokedAt: String? = null,
     val rotatedAt: String? = null,
+    val logoUrl: String? = null,
 )
+
+@Serializable
+data class IntegrationApplicationDto(
+    val id: String,
+    val name: String,
+    val environment: String,
+    val status: String,
+    val expiresAt: String? = null,
+    val updatedAt: String? = null,
+    val lastUsedAt: String? = null,
+    val integrationConnectedAt: String? = null,
+    val integrationLastUsedAt: String? = null,
+    val jaquiLeadDetectedAt: String? = null,
+    val logoUrl: String? = null,
+)
+
+@Serializable
+data class IntegrationApplicationsResponse(val items: List<IntegrationApplicationDto>)
 
 @Serializable
 data class ApiKeysResponse(val apiKeys: List<ApiKeyDto> = emptyList())
@@ -80,4 +99,5 @@ data class UpdateApiKeyRequest(
     val requestsPerMinute: Int? = null,
     val allowedIpAddresses: List<String>? = null,
     val expiresAt: String? = null,
+    val logoUrl: String? = null,
 )

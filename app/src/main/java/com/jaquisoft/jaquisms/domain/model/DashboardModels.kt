@@ -39,6 +39,8 @@ data class DashboardSummary(
     val devicesPaused: Int = 0,
     val activeApiKeys: Int = 0,
     val lastActivityAt: String? = null,
+    val pendingNow: Int = pending,
+    val sentToday: Int = today.messagesSent,
 )
 
 data class ActivityEntry(

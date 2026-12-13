@@ -146,6 +146,7 @@ fun ApiKeyDto.toDomain(): ApiKeyInfo = ApiKeyInfo(
     expiresAt = expiresAt,
     revokedAt = revokedAt,
     rotatedAt = rotatedAt,
+    logoUrl = logoUrl,
 )
 
 /** Only the last four digits leave the device; the backend masks defensively again. */

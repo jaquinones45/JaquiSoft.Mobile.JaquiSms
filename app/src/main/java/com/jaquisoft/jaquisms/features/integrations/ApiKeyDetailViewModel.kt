@@ -102,6 +102,7 @@ class ApiKeyDetailViewModel @Inject constructor(
         scopes: List<String>,
         deviceAccessMode: String,
         allowedDeviceIds: List<String>,
+        logoUrl: String?,
     ) {
         if (_state.value.busy) return
         viewModelScope.launch {
@@ -112,6 +113,7 @@ class ApiKeyDetailViewModel @Inject constructor(
                 scopes = scopes,
                 deviceAccessMode = deviceAccessMode,
                 allowedDeviceIds = allowedDeviceIds,
+                logoUrl = logoUrl,
             )
             when (val result = apiKeys.update(apiKeyId, request)) {
                 is ApiResult.Success -> _state.update {

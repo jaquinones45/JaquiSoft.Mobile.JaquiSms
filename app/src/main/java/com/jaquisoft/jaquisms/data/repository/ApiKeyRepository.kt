@@ -10,6 +10,9 @@ import com.jaquisoft.jaquisms.core.network.auth.apiCall
 import com.jaquisoft.jaquisms.data.mapper.auditEntry
 import com.jaquisoft.jaquisms.data.mapper.toDomain
 import com.jaquisoft.jaquisms.domain.model.ApiKeyInfo
+import com.jaquisoft.jaquisms.domain.model.ApiKeyEnvironment
+import com.jaquisoft.jaquisms.domain.model.ApiKeyStatus
+import com.jaquisoft.jaquisms.domain.model.IntegrationApplication
 import com.jaquisoft.jaquisms.domain.model.IssuedApiKey
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
@@ -32,6 +35,28 @@ class ApiKeyRepository @Inject constructor(
         val api = provider.apiKeyApi()
         return when (val result = apiCall(json) { api.detail(apiKeyId) }) {
             is ApiResult.Success -> ApiResult.Success(result.value.apiKey.toDomain())
+            is ApiResult.Failure -> result
+        }
+    }
+
+    suspend fun applications(): ApiResult<List<IntegrationApplication>> {
+        val api = provider.apiKeyApi()
+        return when (val result = apiCall(json) { api.applications() }) {
+            is ApiResult.Success -> ApiResult.Success(result.value.items.map {
+                IntegrationApplication(
+                    id = it.id,
+                    name = it.name,
+                    environment = ApiKeyEnvironment.fromStorage(it.environment),
+                    status = ApiKeyStatus.fromStorage(it.status),
+                    expiresAt = it.expiresAt,
+                    updatedAt = it.updatedAt,
+                    lastUsedAt = it.lastUsedAt,
+                    integrationConnectedAt = it.integrationConnectedAt,
+                    integrationLastUsedAt = it.integrationLastUsedAt,
+                    jaquiLeadDetectedAt = it.jaquiLeadDetectedAt,
+                    logoUrl = it.logoUrl,
+                )
+            })
             is ApiResult.Failure -> result
         }
     }

@@ -1372,7 +1372,17 @@
 
     <!-- Connection tab -->
     <string name="connection_title">Connection</string>
-    <string name="connection_subtitle">Your credential to connect JaquiLead with this phone.</string>
+    <string name="connection_subtitle">Connected apps and credentials for this account.</string>
+    <string name="connection_apps_title">App integrations</string>
+    <string name="connection_app_not_connected">No live connection recorded</string>
+    <string name="connection_app_unconfirmed">Awaiting JaquiLead activity</string>
+    <string name="connection_app_waiting">Awaiting credential use</string>
+    <string name="connection_app_connected">Connected</string>
+    <string name="connection_app_connected_at">Connected on</string>
+    <string name="connection_app_last_activity">Last activity</string>
+    <string name="connection_app_date_unavailable">No date recorded</string>
+    <string name="connection_app_logo_url">Logo URL (optional)</string>
+    <string name="connection_app_logo_invalid">Enter an HTTPS image URL.</string>
     <string name="connection_guide_title">Connect JaquiLead</string>
     <string name="connection_guide_body">Use the JSON configuration in JaquiLead to validate the connection.</string>
     <string name="connection_guide_cta">View guide</string>

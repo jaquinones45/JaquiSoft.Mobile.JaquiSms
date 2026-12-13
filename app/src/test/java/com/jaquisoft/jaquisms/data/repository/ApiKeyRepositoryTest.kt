@@ -127,6 +127,32 @@ class ApiKeyRepositoryTest {
     }
 
     @Test
+    fun `applications reads integration activity scoped to the active account`() = runBlocking {
+        val connectedAt = "2026-11-01T12:00:00.000Z"
+        val lastUsedAt = "2026-11-02T12:00:00.000Z"
+        val logoUrl = "https://example.com/logo.png"
+        server.enqueue(
+            MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(
+                """{"items":[{"id":"key_2","name":"Mi tienda","environment":"LIVE","status":"PAUSED",
+                    "integrationConnectedAt":"$connectedAt","lastUsedAt":"$lastUsedAt","logoUrl":"$logoUrl"}]}""",
+            ),
+        )
+
+        val app = when (val result = repository.applications()) {
+            is ApiResult.Success -> result.value.single()
+            is ApiResult.Failure -> error("unexpected ${result.error.code}")
+        }
+        assertEquals("Mi tienda", app.name)
+        assertEquals(ApiKeyStatus.PAUSED, app.status)
+        assertEquals(connectedAt, app.integrationConnectedAt)
+        assertEquals(lastUsedAt, app.lastUsedAt)
+        assertEquals(logoUrl, app.logoUrl)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/api-keys/applications", request.path)
+        assertEquals("acc_1", request.getHeader("X-Account-Id"))
+    }
+
+    @Test
     fun `create returns the full key exactly once`() = runBlocking {
         server.enqueue(
             MockResponse()

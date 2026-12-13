@@ -299,10 +299,11 @@ fun ApiKeyDetailScreen(
         EditKeyDialog(
             name = key.name,
             description = key.description.orEmpty(),
+            logoUrl = key.logoUrl.orEmpty(),
             scopes = key.scopes.ifEmpty { listOf(ApiKeyScopes.INTEGRATION_VALIDATE) },
             saving = state.busy,
             onDismiss = { showEdit = false },
-            onSave = { name, description, scopes ->
+            onSave = { name, description, scopes, logoUrl ->
                 showEdit = false
                 viewModel.saveEdits(
                     name = name,
@@ -310,6 +311,7 @@ fun ApiKeyDetailScreen(
                     scopes = scopes,
                     deviceAccessMode = key.deviceAccessMode.name,
                     allowedDeviceIds = key.allowedDeviceIds,
+                    logoUrl = logoUrl,
                 )
             },
         )
@@ -362,13 +364,16 @@ fun ApiKeyDetailScreen(
 private fun EditKeyDialog(
     name: String,
     description: String,
+    logoUrl: String,
     scopes: List<String>,
     saving: Boolean,
     onDismiss: () -> Unit,
-    onSave: (String, String?, List<String>) -> Unit,
+    onSave: (String, String?, List<String>, String?) -> Unit,
 ) {
     var editName by remember { mutableStateOf(name) }
     var editDescription by remember { mutableStateOf(description) }
+    var editLogoUrl by remember { mutableStateOf(logoUrl) }
+    var logoError by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(scopes.toSet()) }
     var showError by remember { mutableStateOf(false) }
 
@@ -389,6 +394,20 @@ private fun EditKeyDialog(
                     onValueChange = { editDescription = it },
                     label = { Text(stringResource(R.string.apikey_field_description)) },
                     singleLine = true,
+                )
+                Spacer(Modifier.height(Spacing.sm))
+                OutlinedTextField(
+                    value = editLogoUrl,
+                    onValueChange = {
+                        editLogoUrl = it
+                        logoError = false
+                    },
+                    label = { Text(stringResource(R.string.connection_app_logo_url)) },
+                    singleLine = true,
+                    isError = logoError,
+                    supportingText = if (logoError) {
+                        { Text(stringResource(R.string.connection_app_logo_invalid)) }
+                    } else null,
                 )
                 Spacer(Modifier.height(Spacing.md))
                 Text(
@@ -439,10 +458,18 @@ private fun EditKeyDialog(
         confirmButton = {
             TextButton(
                 onClick = {
+                    val updatedLogoUrl = editLogoUrl.trim()
                     if (editName.isBlank() || selected.isEmpty()) {
                         showError = true
+                    } else if (updatedLogoUrl.isNotEmpty() && !isApplicationLogoUrl(updatedLogoUrl)) {
+                        logoError = true
                     } else {
-                        onSave(editName.trim(), editDescription.trim().ifBlank { null }, selected.toList())
+                        onSave(
+                            editName.trim(),
+                            editDescription.trim().ifBlank { null },
+                            selected.toList(),
+                            updatedLogoUrl.takeIf { it != logoUrl },
+                        )
                     }
                 },
                 enabled = !saving,

@@ -16,6 +16,7 @@ interface DashboardApi {
         @Query("to") to: String? = null,
         @Query("deviceId") deviceId: String? = null,
         @Query("apiKeyId") apiKeyId: String? = null,
+        @Query("todayFrom") todayFrom: String? = null,
     ): Response<DashboardSummaryDto>
 
     @GET("dashboard/activity")

@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.FilterChip
@@ -29,12 +31,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
 import com.jaquisoft.jaquisms.core.designsystem.EmptyState
 import com.jaquisoft.jaquisms.core.designsystem.InlineError
+import com.jaquisoft.jaquisms.core.designsystem.LoadingState
 import com.jaquisoft.jaquisms.core.designsystem.ScreenTitle
 import com.jaquisoft.jaquisms.core.designsystem.SectionCard
 import com.jaquisoft.jaquisms.core.designsystem.Spacing
@@ -46,6 +51,7 @@ import com.jaquisoft.jaquisms.domain.model.ServerMessage
 import com.jaquisoft.jaquisms.domain.model.SimSubscription
 import com.jaquisoft.jaquisms.domain.model.SmsMessage
 import com.jaquisoft.jaquisms.domain.model.SmsStatus
+import com.jaquisoft.jaquisms.features.auth.message
 import com.jaquisoft.jaquisms.features.sms.smsErrorText
 import com.jaquisoft.jaquisms.features.sms.smsStatusLabel
 import com.jaquisoft.jaquisms.features.sms.smsStatusTone
@@ -94,6 +100,10 @@ private fun ServerHistory(
     viewModel: ServerHistoryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.applyFilters()
+        onPauseOrDispose { }
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.lg)) {
         OutlinedTextField(
@@ -101,6 +111,8 @@ private fun ServerHistory(
             onValueChange = viewModel::setQuery,
             label = { Text(stringResource(R.string.history_search_server)) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { viewModel.applyFilters() }),
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(Spacing.sm))
@@ -161,7 +173,7 @@ private fun ServerHistory(
         state.error?.let {
             Spacer(Modifier.height(Spacing.xs))
             InlineError(
-                text = it,
+                text = it.message(),
                 retryLabel = stringResource(R.string.common_retry),
                 onRetry = viewModel::applyFilters,
             )
@@ -174,15 +186,15 @@ private fun ServerHistory(
         )
         Spacer(Modifier.height(Spacing.xs))
 
-        if (state.items.isEmpty()) {
+        if (state.loading) {
+            LoadingState(label = stringResource(R.string.detail_loading))
+        } else if (state.items.isEmpty() && state.error == null) {
             EmptyState(
                 icon = Icons.Outlined.Inbox,
                 title = stringResource(R.string.history_filters_empty_title),
-                body = stringResource(
-                    if (state.loading) R.string.detail_loading else R.string.history_empty_server,
-                ),
+                body = stringResource(R.string.history_empty_server),
             )
-        } else {
+        } else if (state.items.isNotEmpty()) {
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(top = Spacing.xs, bottom = Spacing.lg),

@@ -4,10 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jaquisoft.jaquisms.core.network.auth.ApiResult
+import com.jaquisoft.jaquisms.core.network.auth.AppErrorCode
 import com.jaquisoft.jaquisms.data.repository.DashboardRepository
 import com.jaquisoft.jaquisms.data.repository.MessageQuery
 import com.jaquisoft.jaquisms.domain.model.ServerMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,14 +29,14 @@ enum class ServerHistoryStatus(val label: String, val apiValue: String?) {
 }
 
 data class ServerHistoryUiState(
-    val loading: Boolean = false,
+    val loading: Boolean = true,
     val loadingMore: Boolean = false,
     val items: List<ServerMessage> = emptyList(),
     val nextCursor: String? = null,
     val query: String = "",
     val status: ServerHistoryStatus = ServerHistoryStatus.ALL,
-    val rangeDays: Int? = 30,
-    val error: String? = null,
+    val rangeDays: Int? = null,
+    val error: AppErrorCode? = null,
 )
 
 @HiltViewModel
@@ -49,16 +51,13 @@ class ServerHistoryViewModel @Inject constructor(
             status = savedStateHandle.get<String>(KEY_STATUS)
                 ?.let { stored -> ServerHistoryStatus.entries.firstOrNull { it.name == stored } }
                 ?: ServerHistoryStatus.ALL,
-            rangeDays = savedStateHandle.get<Int>(KEY_RANGE).takeIf {
-                savedStateHandle.contains(KEY_RANGE)
-            } ?: 30,
+            rangeDays = savedStateHandle.get<Int>(KEY_RANGE),
         ),
     )
     val state: StateFlow<ServerHistoryUiState> = _state.asStateFlow()
 
-    init {
-        load(reset = true)
-    }
+    private var request: Job? = null
+    private var appliedQuery: MessageQuery? = null
 
     fun setQuery(value: String) {
         _state.update { it.copy(query = value) }
@@ -75,51 +74,53 @@ class ServerHistoryViewModel @Inject constructor(
         savedStateHandle[KEY_RANGE] = days
     }
 
-    fun applyFilters() = load(reset = true)
+    fun applyFilters() {
+        val current = _state.value
+        val query = MessageQuery(
+            status = current.status.apiValue,
+            search = current.query.trim().ifBlank { null },
+            from = current.rangeDays?.let { Instant.now().minus(it.toLong(), ChronoUnit.DAYS).toString() },
+            limit = 20,
+        )
+        request?.cancel()
+        appliedQuery = query
+        load(query)
+    }
 
     fun clearFilters() {
         _state.update {
             it.copy(
                 query = "",
                 status = ServerHistoryStatus.ALL,
-                rangeDays = 30,
+                rangeDays = null,
             )
         }
         savedStateHandle[KEY_QUERY] = ""
         savedStateHandle[KEY_STATUS] = ServerHistoryStatus.ALL.name
-        savedStateHandle[KEY_RANGE] = 30
-        load(reset = true)
+        savedStateHandle.remove<Int>(KEY_RANGE)
+        applyFilters()
     }
 
     fun loadMore() {
         val next = _state.value.nextCursor ?: return
-        load(reset = false, cursor = next)
+        val query = appliedQuery ?: return
+        if (request?.isActive == true) return
+        load(query.copy(cursor = next))
     }
 
-    private fun load(reset: Boolean, cursor: String? = null) {
-        val current = _state.value
-        if (current.loading || current.loadingMore) return
-        viewModelScope.launch {
-            _state.update {
-                it.copy(
-                    loading = reset,
-                    loadingMore = !reset,
-                    error = null,
-                )
-            }
-            val range = current.rangeDays
-            val from = range?.let {
-                Instant.now().minus(it.toLong(), ChronoUnit.DAYS).toString()
-            }
-            val result = dashboard.messages(
-                MessageQuery(
-                    status = current.status.apiValue,
-                    search = current.query.trim().takeIf { it.isNotEmpty() },
-                    from = from,
-                    limit = 20,
-                    cursor = if (reset) null else cursor,
-                ),
+    private fun load(query: MessageQuery) {
+        val reset = query.cursor == null
+        _state.update {
+            it.copy(
+                loading = reset,
+                loadingMore = !reset,
+                items = if (reset) emptyList() else it.items,
+                nextCursor = if (reset) null else it.nextCursor,
+                error = null,
             )
+        }
+        request = viewModelScope.launch {
+            val result = dashboard.messages(query)
             when (result) {
                 is ApiResult.Success -> _state.update {
                     it.copy(
@@ -138,7 +139,7 @@ class ServerHistoryViewModel @Inject constructor(
                     it.copy(
                         loading = false,
                         loadingMore = false,
-                        error = result.error.message,
+                        error = result.error.code,
                     )
                 }
             }

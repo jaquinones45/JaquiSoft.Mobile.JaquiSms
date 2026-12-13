@@ -59,9 +59,9 @@ class DashboardRepository @Inject constructor(
     private val provider: AuthApiProvider,
     private val json: Json,
 ) {
-    suspend fun summary(): ApiResult<DashboardSummary> {
+    suspend fun summary(todayFrom: String? = null): ApiResult<DashboardSummary> {
         val api = provider.dashboardApi()
-        return when (val result = apiCall(json) { api.summary() }) {
+        return when (val result = apiCall(json) { api.summary(todayFrom = todayFrom) }) {
             is ApiResult.Success -> ApiResult.Success(result.value.toDomain())
             is ApiResult.Failure -> result
         }
@@ -283,6 +283,8 @@ private fun DashboardSummaryDto.toDomain(): DashboardSummary = DashboardSummary(
     devicesPaused = devices.paused,
     activeApiKeys = apiKeys.active,
     lastActivityAt = lastActivityAt,
+    pendingNow = homeSms?.pending ?: requests.pending,
+    sentToday = homeSms?.sentToday ?: usage.today.messagesSent,
 )
 
 private fun ActivityResponseDto.toDomain(): List<ActivityEntry> = items.map {

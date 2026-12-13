@@ -14,6 +14,9 @@ interface ApiKeyApi {
     @GET("api-keys")
     suspend fun list(): Response<ApiKeysResponse>
 
+    @GET("api-keys/applications")
+    suspend fun applications(): Response<IntegrationApplicationsResponse>
+
     @GET("api-keys/{apiKeyId}")
     suspend fun detail(@Path("apiKeyId") apiKeyId: String): Response<ApiKeyEnvelope>
 

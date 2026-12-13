@@ -62,6 +62,9 @@ data class SummaryDevicesDto(
 data class SummaryKeysDto(val active: Int = 0)
 
 @Serializable
+data class HomeSmsDto(val pending: Int, val sentToday: Int)
+
+@Serializable
 data class DashboardSummaryDto(
     val period: PeriodDto = PeriodDto(),
     val account: SummaryAccountDto = SummaryAccountDto(),
@@ -72,6 +75,7 @@ data class DashboardSummaryDto(
     val devices: SummaryDevicesDto = SummaryDevicesDto(),
     val apiKeys: SummaryKeysDto = SummaryKeysDto(),
     val lastActivityAt: String? = null,
+    val homeSms: HomeSmsDto? = null,
 )
 
 @Serializable

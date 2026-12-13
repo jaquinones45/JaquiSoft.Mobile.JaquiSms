@@ -26,7 +26,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
 import com.jaquisoft.jaquisms.core.designsystem.InlineError
@@ -50,6 +50,7 @@ import com.jaquisoft.jaquisms.core.permissions.SmsPermissionStatus
 import com.jaquisoft.jaquisms.core.utils.TimeFormat
 import com.jaquisoft.jaquisms.domain.model.ActivityEntry
 import com.jaquisoft.jaquisms.domain.model.SimSubscription
+import com.jaquisoft.jaquisms.features.auth.message
 import com.jaquisoft.jaquisms.features.dashboard.DashboardUiState
 import com.jaquisoft.jaquisms.features.dashboard.DashboardViewModel
 
@@ -72,7 +73,10 @@ fun HomeScreen(
         viewModel.refresh(activity)
     }
 
-    LaunchedEffect(Unit) { viewModel.refresh(activity) }
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refresh(activity)
+        onPauseOrDispose { }
+    }
 
     val presentation = gatewayPresentation(
         HomeGatewayInput(
@@ -172,32 +176,46 @@ fun HomeScreen(
         }
 
         Spacer(Modifier.height(Spacing.md))
+        val summary = state.serverSummary
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             MetricTile(
                 label = stringResource(R.string.home_stats_sent_today),
-                value = state.stats.sentToday.toString(),
+                value = summary?.sentToday?.toString() ?: stringResource(R.string.common_unknown),
                 modifier = Modifier.weight(1f),
             )
             MetricTile(
                 label = stringResource(R.string.home_stats_pending),
-                value = state.stats.pending.toString(),
+                value = summary?.pendingNow?.toString() ?: stringResource(R.string.common_unknown),
                 modifier = Modifier.weight(1f),
-                tone = if (state.stats.pending > 0) StatusTone.WARNING else null,
+                tone = if ((summary?.pendingNow ?: 0) > 0) StatusTone.WARNING else null,
             )
         }
 
         Spacer(Modifier.height(Spacing.md))
         SectionCard(title = stringResource(R.string.home_activity_title)) {
-            if (state.activity.isEmpty()) {
+            state.activityError?.let { error ->
+                InlineError(
+                    text = error.message(),
+                    retryLabel = stringResource(R.string.common_retry),
+                    onRetry = { viewModel.refresh(activity) },
+                )
+            }
+            val entries = state.activity
+            val activityMessage = when {
+                entries == null && (state.checking || state.online && state.activityError == null) ->
+                    R.string.detail_loading
+                entries != null && entries.isEmpty() -> R.string.home_activity_empty
+                else -> null
+            }
+            if (activityMessage != null) {
                 Text(
-                    text = stringResource(R.string.home_activity_empty),
+                    text = stringResource(activityMessage),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                state.activity.take(3).forEach { entry ->
-                    ActivityRow(entry = entry, onClick = { onOpenMessage(entry.messageId) })
-                }
+            }
+            entries.orEmpty().take(3).forEach { entry ->
+                ActivityRow(entry = entry, onClick = { onOpenMessage(entry.messageId) })
             }
             Spacer(Modifier.height(Spacing.xs))
             TextButton(onClick = onOpenHistory, modifier = Modifier.fillMaxWidth()) {
@@ -303,6 +321,7 @@ private fun ActivityRow(entry: ActivityEntry, onClick: () -> Unit) {
             )
             Text(
                 text = listOfNotNull(
+                    entry.apiKeyName?.takeIf { it.isNotBlank() },
                     entry.createdAt.takeIf { it.isNotBlank() }?.let(TimeFormat::isoDateTime),
                     entry.segments.takeIf { it > 0 }?.let { "$it seg" },
                 ).joinToString(" · "),

@@ -1372,7 +1372,17 @@
 
     <!-- Pestaña Conexión -->
     <string name="connection_title">Conexión</string>
-    <string name="connection_subtitle">Tu credencial para conectar JaquiLead con este teléfono.</string>
+    <string name="connection_subtitle">Aplicaciones conectadas y credenciales de esta cuenta.</string>
+    <string name="connection_apps_title">Integraciones de aplicaciones</string>
+    <string name="connection_app_not_connected">Sin conexión en producción registrada</string>
+    <string name="connection_app_unconfirmed">En espera de actividad de JaquiLead</string>
+    <string name="connection_app_waiting">En espera de uso de la credencial</string>
+    <string name="connection_app_connected">Conectada</string>
+    <string name="connection_app_connected_at">Fecha de integración</string>
+    <string name="connection_app_last_activity">Última actividad</string>
+    <string name="connection_app_date_unavailable">Sin fecha registrada</string>
+    <string name="connection_app_logo_url">URL del logo (opcional)</string>
+    <string name="connection_app_logo_invalid">Introduce una URL HTTPS de imagen.</string>
     <string name="connection_guide_title">Cómo conectar JaquiLead</string>
     <string name="connection_guide_body">Usa la configuración JSON en JaquiLead para validar la conexión.</string>
     <string name="connection_guide_cta">Ver guía</string>

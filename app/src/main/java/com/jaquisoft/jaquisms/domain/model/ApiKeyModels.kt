@@ -86,9 +86,24 @@ data class ApiKeyInfo(
     val expiresAt: String? = null,
     val revokedAt: String? = null,
     val rotatedAt: String? = null,
+    val logoUrl: String? = null,
 ) {
     val isMutable: Boolean get() = status == ApiKeyStatus.ACTIVE || status == ApiKeyStatus.PAUSED
 }
+
+data class IntegrationApplication(
+    val id: String,
+    val name: String,
+    val environment: ApiKeyEnvironment,
+    val status: ApiKeyStatus,
+    val expiresAt: String? = null,
+    val updatedAt: String? = null,
+    val lastUsedAt: String? = null,
+    val integrationConnectedAt: String? = null,
+    val integrationLastUsedAt: String? = null,
+    val jaquiLeadDetectedAt: String? = null,
+    val logoUrl: String? = null,
+)
 
 /** Full secret returned only by create and rotate. Never persisted. */
 data class IssuedApiKey(

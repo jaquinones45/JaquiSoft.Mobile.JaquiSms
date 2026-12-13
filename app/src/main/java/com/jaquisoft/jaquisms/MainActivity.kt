@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -96,7 +97,7 @@ class MainActivity : AppCompatActivity() {
                         is AuthState.Authenticated -> if (settings?.onboardingCompleted == false) {
                             SetupWizardScreen(onDone = mainViewModel::completeOnboarding)
                         } else {
-                            AuthenticatedApp(settings = settings)
+                            key(state.activeAccount.id) { AuthenticatedApp(settings = settings) }
                         }
 
                         AuthState.SessionExpired -> SessionExpiredScreen(
