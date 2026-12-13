@@ -18,9 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ForwardToInbox
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,6 +34,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
+import com.jaquisoft.jaquisms.core.designsystem.BrandMark
 import com.jaquisoft.jaquisms.core.designsystem.InlineError
 import com.jaquisoft.jaquisms.core.designsystem.MetricTile
 import com.jaquisoft.jaquisms.core.designsystem.OfflineBanner
@@ -229,19 +227,7 @@ fun HomeScreen(
 @Composable
 private fun BrandHeader(deviceName: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .background(MaterialTheme.colorScheme.primary, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.ForwardToInbox,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        BrandMark(modifier = Modifier.size(44.dp))
         Spacer(Modifier.size(Spacing.md))
         Column {
             Text(

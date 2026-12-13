@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">JaquiSMS Gateway</string>
+    <string name="app_name">JaquiSMS</string>
 
 
     <string name="onboarding_title">Configura tu gateway SMS</string>

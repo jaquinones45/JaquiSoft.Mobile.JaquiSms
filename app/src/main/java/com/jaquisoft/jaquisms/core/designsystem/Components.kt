@@ -1,6 +1,8 @@
 package com.jaquisoft.jaquisms.core.designsystem
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,9 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.jaquisoft.jaquisms.R
 
 enum class StatusTone { SUCCESS, WARNING, ERROR, NEUTRAL }
 
@@ -60,6 +65,29 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
             )
         }
     }
+}
+
+/** App mark; same artwork as the landing favicon. */
+@Composable
+fun BrandMark(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(R.drawable.brand_mark),
+        contentDescription = null,
+        modifier = modifier,
+    )
+}
+
+/** Full wordmark, switching between the light and dark artwork. */
+@Composable
+fun BrandLogo(modifier: Modifier = Modifier, contentDescription: String? = null) {
+    Image(
+        painter = painterResource(
+            if (isSystemInDarkTheme()) R.drawable.brand_logo_dark else R.drawable.brand_logo_light,
+        ),
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Fit,
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
