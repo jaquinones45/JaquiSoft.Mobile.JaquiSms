@@ -167,15 +167,17 @@ class DeviceRepository @Inject constructor(
 
     suspend fun updateSettings(
         deviceId: String,
+        gatewayEnabled: Boolean? = null,
         defaultSimId: String? = null,
-        dailySegmentLimit: Int? = null,
         monthlySegmentLimit: Int? = null,
+        dailySegmentLimit: Int? = null,
         maxSegmentsPerMessage: Int? = null,
         allowInternationalSms: Boolean? = null,
         allowedCountries: List<String>? = null,
     ): ApiResult<DeviceDetail> {
         val api = provider.deviceApi()
         val body = UpdateDeviceSettingsRequest(
+            gatewayEnabled = gatewayEnabled,
             defaultSimId = defaultSimId,
             dailySegmentLimit = dailySegmentLimit,
             monthlySegmentLimit = monthlySegmentLimit,

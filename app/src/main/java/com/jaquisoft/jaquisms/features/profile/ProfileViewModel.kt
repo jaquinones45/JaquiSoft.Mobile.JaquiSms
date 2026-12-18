@@ -7,6 +7,7 @@ import com.jaquisoft.jaquisms.core.auth.SessionManager
 import com.jaquisoft.jaquisms.core.network.auth.ApiResult
 import com.jaquisoft.jaquisms.core.network.auth.AppErrorCode
 import com.jaquisoft.jaquisms.data.repository.AuthRepository
+import com.jaquisoft.jaquisms.features.auth.NEW_PASSWORD_MIN_LENGTH
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -89,7 +90,7 @@ class ProfileViewModel @Inject constructor(
 
     fun changePassword() {
         val current = _state.value
-        if (current.newPassword.length < 8) {
+        if (current.newPassword.length < NEW_PASSWORD_MIN_LENGTH) {
             _state.update { it.copy(passwordError = AppErrorCode.VALIDATION_ERROR) }
             return
         }

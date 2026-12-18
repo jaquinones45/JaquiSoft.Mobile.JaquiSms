@@ -190,6 +190,25 @@ class AuthRepositoryTest {
     }
 
     @Test
+    fun `generic ERROR code falls back to the HTTP status validation code`() {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = MockResponse()
+                .setResponseCode(400)
+                .setBody(
+                    """{"statusCode":400,"code":"ERROR","message":"password must be longer than or equal to 10 characters"}""",
+                )
+        }
+
+        val result = runBlocking {
+            repository.register("Ana", "Perez", "ana@example.com", "short123", "es-CO", "America/Bogota")
+        }
+
+        val failure = result as ApiResult.Failure
+        assertEquals(AppErrorCode.VALIDATION_ERROR, failure.error.code)
+        assertEquals("password must be longer than or equal to 10 characters", failure.error.message)
+    }
+
+    @Test
     fun `verify email leaves the gate and returns to sign in`() {
         runBlocking {
             session.requireEmailVerification("ana@example.com")

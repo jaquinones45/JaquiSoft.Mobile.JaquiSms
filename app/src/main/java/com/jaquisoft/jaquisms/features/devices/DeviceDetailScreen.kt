@@ -1,6 +1,7 @@
 package com.jaquisoft.jaquisms.features.devices
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -103,6 +105,9 @@ fun DeviceDetailScreen(
                             localEngineAvailable = state.localEngineAvailable,
                             engineEnabled = state.engineEnabled,
                             isCurrent = state.isCurrentDevice,
+                            canManage = state.canManage,
+                            busy = state.busy,
+                            onServerGatewayChange = viewModel::setServerGatewayEnabled,
                         )
                         Spacer(Modifier.height(Spacing.md))
                         SectionCard(title = stringResource(R.string.device_general_info)) {
@@ -343,6 +348,9 @@ private fun DeviceStatusSection(
     localEngineAvailable: Boolean,
     engineEnabled: Boolean,
     isCurrent: Boolean,
+    canManage: Boolean,
+    busy: Boolean,
+    onServerGatewayChange: (Boolean) -> Unit,
 ) {
     SectionCard(title = stringResource(R.string.device_status_title)) {
         if (isCurrent) {
@@ -370,14 +378,48 @@ private fun DeviceStatusSection(
         )
         StatusRow(
             label = stringResource(R.string.device_gateway_remote),
-            value = stringResource(R.string.device_gateway_pending),
-            tone = StatusTone.WARNING,
+            value = if (device.settings.gatewayEnabled) {
+                stringResource(R.string.device_gateway_authorized)
+            } else {
+                stringResource(R.string.device_gateway_pending)
+            },
+            tone = if (device.settings.gatewayEnabled) StatusTone.SUCCESS else StatusTone.WARNING,
         )
         StatusRow(
             label = stringResource(R.string.device_remote_sms),
-            value = stringResource(R.string.device_remote_sms_unavailable),
-            tone = StatusTone.NEUTRAL,
+            value = if (device.remoteSmsAvailable) {
+                stringResource(R.string.device_remote_sms_available)
+            } else {
+                stringResource(R.string.device_remote_sms_server_unavailable)
+            },
+            tone = if (device.remoteSmsAvailable) StatusTone.SUCCESS else StatusTone.WARNING,
         )
+        Spacer(Modifier.height(Spacing.xs))
+        Text(
+            text = stringResource(R.string.device_remote_sms_authorization_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (canManage && device.status != DeviceStatus.REVOKED) {
+            Spacer(Modifier.height(Spacing.xs))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = stringResource(R.string.gateway_remote_sms_authorization),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Switch(
+                    checked = device.settings.gatewayEnabled,
+                    onCheckedChange = onServerGatewayChange,
+                    enabled = !busy &&
+                        (device.settings.gatewayEnabled || device.remoteSmsAvailable),
+                )
+            }
+        }
     }
 }
 

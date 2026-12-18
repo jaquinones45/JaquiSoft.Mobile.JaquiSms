@@ -126,4 +126,51 @@ class DeviceRepositoryTest {
         val failure = result as ApiResult.Failure
         assertEquals(AppErrorCode.CONFLICT, failure.error.code)
     }
+
+    @Test
+    fun `updateSettings sends only the explicit gateway authorization within the active account`() =
+        runBlocking {
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(200)
+                    .setBody(
+                        """{"device":{"id":"jqs_dev_1","name":"Phone",
+                            "status":"ACTIVE","connectionStatus":"ONLINE",
+                            "settings":{"gatewayEnabled":true},
+                            "remoteSmsAvailable":true}}""",
+                    )
+                    .addHeader("Content-Type", "application/json"),
+            )
+
+            val result = repository.updateSettings("jqs_dev_1", gatewayEnabled = true)
+
+            assertTrue(result is ApiResult.Success)
+            val detail = (result as ApiResult.Success).value
+            assertEquals(true, detail.settings.gatewayEnabled)
+            assertEquals(true, detail.remoteSmsAvailable)
+            val request = server.takeRequest()
+            assertEquals("PATCH", request.method)
+            assertEquals("/api/v1/devices/jqs_dev_1/settings", request.path)
+            assertEquals("acc_1", request.getHeader("X-Account-Id"))
+            assertEquals("""{"gatewayEnabled":true}""", request.body.readUtf8())
+        }
+
+    @Test
+    fun `updateSettings surfaces SMS_REMOTE_DISABLED from the server`() = runBlocking {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(409)
+                .setBody(
+                    """{"code":"SMS_REMOTE_DISABLED",
+                        "message":"El envío remoto de SMS no está habilitado en este servidor."}""",
+                )
+                .addHeader("Content-Type", "application/json"),
+        )
+
+        val result = repository.updateSettings("jqs_dev_1", gatewayEnabled = true)
+
+        assertTrue(result is ApiResult.Failure)
+        val failure = result as ApiResult.Failure
+        assertEquals(AppErrorCode.SMS_REMOTE_DISABLED, failure.error.code)
+    }
 }

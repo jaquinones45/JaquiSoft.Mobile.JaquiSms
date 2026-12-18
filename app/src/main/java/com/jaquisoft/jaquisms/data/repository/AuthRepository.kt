@@ -132,7 +132,7 @@ class AuthRepository @Inject constructor(
         lastName: String,
         email: String,
         password: String,
-        locale: String,
+        locale: String?,
         timezone: String,
     ): ApiResult<Unit> {
         val api = provider.api()
@@ -383,7 +383,7 @@ class AuthRepository @Inject constructor(
         email: String?,
         acceptTerms: Boolean,
         acceptPrivacyPolicy: Boolean,
-        locale: String,
+        locale: String?,
         timezone: String,
     ): ApiResult<SocialAuthOutcome> {
         val api = provider.api()

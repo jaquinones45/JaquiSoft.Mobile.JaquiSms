@@ -34,7 +34,9 @@ import com.jaquisoft.jaquisms.core.designsystem.Spacing
 import com.jaquisoft.jaquisms.core.designsystem.StatusRow
 import com.jaquisoft.jaquisms.core.designsystem.StatusTone
 import com.jaquisoft.jaquisms.core.gateway.GatewayState
+import com.jaquisoft.jaquisms.core.network.auth.AppErrorCode
 import com.jaquisoft.jaquisms.core.utils.TimeFormat
+import com.jaquisoft.jaquisms.features.auth.message
 import kotlinx.coroutines.delay
 
 @Composable
@@ -144,12 +146,84 @@ fun GatewayStatusScreen(
                         stringResource(R.string.dashboard_sim_status),
                         server.activeSimCount.toString(),
                     )
-                    InfoRow(
-                        stringResource(R.string.gateway_remote_sms),
-                        stringResource(R.string.gateway_remote_sms_unavailable),
-                    )
                 }
+                Spacer(Modifier.height(Spacing.sm))
+                StatusRow(
+                    label = stringResource(R.string.gateway_remote_sms),
+                    value = when (state.serverRemoteSmsAvailable) {
+                        true -> stringResource(R.string.device_remote_sms_available)
+                        false -> stringResource(R.string.device_remote_sms_server_unavailable)
+                        null -> "—"
+                    },
+                    tone = when (state.serverRemoteSmsAvailable) {
+                        true -> StatusTone.SUCCESS
+                        false -> StatusTone.WARNING
+                        null -> StatusTone.NEUTRAL
+                    },
+                )
                 Spacer(Modifier.height(Spacing.xs))
+                Text(
+                    text = if (state.linkedDeviceId == null) {
+                        stringResource(R.string.gateway_remote_sms_no_device)
+                    } else {
+                        stringResource(R.string.gateway_remote_sms_authorization_description)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (state.linkedDeviceId != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.gateway_remote_sms_authorization),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Switch(
+                            checked = state.serverGatewayEnabled == true,
+                            onCheckedChange = viewModel::setServerGatewayEnabled,
+                            enabled = state.canManageRemote &&
+                                !state.serverAuthorizationBusy &&
+                                !state.serverAuthorizationLoading &&
+                                (state.serverGatewayEnabled == true ||
+                                    state.serverRemoteSmsAvailable == true),
+                        )
+                    }
+                    if (state.serverRemoteSmsAvailable == false) {
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = stringResource(R.string.gateway_remote_sms_server_disabled),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                    if (!state.canManageRemote) {
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = stringResource(R.string.error_permission_denied),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    state.serverAuthorizationError?.let { error ->
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = when (error) {
+                                AppErrorCode.SMS_REMOTE_DISABLED,
+                                AppErrorCode.REMOTE_SMS_NOT_AVAILABLE,
+                                -> stringResource(R.string.gateway_remote_sms_server_disabled)
+
+                                else -> error.message()
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Spacing.sm))
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                     TextButton(onClick = viewModel::refresh, enabled = !state.busy) {
                         Text(stringResource(R.string.gateway_refresh))
@@ -231,9 +305,9 @@ private fun gatewayNotice(state: GatewayStatusUiState): String? = when {
     state.runtime.state == GatewayState.PERMISSION_REQUIRED ->
         stringResource(R.string.gateway_permission_notice)
     state.runtime.state == GatewayState.WAITING_LINK -> stringResource(R.string.gateway_link_notice)
+    state.notice != null -> stringResource(state.notice)
     !state.runtime.manualEnabled && state.runtime.state == GatewayState.STOPPED ->
         stringResource(R.string.gateway_manual_stop)
-    state.notice != null -> stringResource(state.notice)
     else -> null
 }
 

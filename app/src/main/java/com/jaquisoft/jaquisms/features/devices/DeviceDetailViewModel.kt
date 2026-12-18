@@ -200,6 +200,34 @@ class DeviceDetailViewModel @Inject constructor(
         }
     }
 
+    fun setServerGatewayEnabled(enabled: Boolean) {
+        val current = _state.value
+        val device = current.device ?: return
+        if (!current.canManage || current.busy) return
+        if (device.status == DeviceStatus.REVOKED) return
+        if (enabled && !device.remoteSmsAvailable) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, error = null) }
+            when (val result = devices.updateSettings(deviceId, gatewayEnabled = enabled)) {
+                is ApiResult.Success -> _state.update {
+                    it.copy(
+                        busy = false,
+                        device = result.value,
+                        notice = if (result.value.settings.gatewayEnabled) {
+                            R.string.device_remote_sms_authorized_notice
+                        } else {
+                            R.string.device_remote_sms_revoked_notice
+                        },
+                    )
+                }
+
+                is ApiResult.Failure -> _state.update {
+                    it.copy(busy = false, error = result.error.code)
+                }
+            }
+        }
+    }
+
     private fun act(
         notice: Int,
         request: suspend () -> ApiResult<DeviceDetail>,

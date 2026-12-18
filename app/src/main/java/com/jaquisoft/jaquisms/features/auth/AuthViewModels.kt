@@ -22,8 +22,20 @@ import java.util.Locale
 import javax.inject.Inject
 
 private val EMAIL_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+private val LANGUAGE_TAG_REGEX = Regex("^[a-z]{2,3}$")
+private val REGION_TAG_REGEX = Regex("^[A-Z]{2}$")
+
+internal const val NEW_PASSWORD_MIN_LENGTH = 10
 
 internal fun isValidEmail(value: String): Boolean = EMAIL_REGEX.matches(value.trim())
+
+/** Android's Locale.toLanguageTag() can emit es-419 or bare es; the API stores language-REGION. */
+internal fun appLocaleTag(locale: Locale = Locale.getDefault()): String? {
+    val language = locale.language.lowercase(Locale.ROOT)
+    val region = locale.country.uppercase(Locale.ROOT)
+    if (!LANGUAGE_TAG_REGEX.matches(language) || !REGION_TAG_REGEX.matches(region)) return null
+    return "$language-$region"
+}
 
 data class LoginUiState(
     val email: String = "",
@@ -202,10 +214,10 @@ class RegisterViewModel @Inject constructor(
         val firstNameError = if (current.firstName.isBlank()) R.string.validation_required else null
         val lastNameError = if (current.lastName.isBlank()) R.string.validation_required else null
         val emailError = if (isValidEmail(current.email)) null else R.string.validation_email
-        val passwordError = if (current.password.length >= LoginViewModel.MIN_PASSWORD) {
+        val passwordError = if (current.password.length >= NEW_PASSWORD_MIN_LENGTH) {
             null
         } else {
-            R.string.validation_password_length
+            R.string.validation_password_setup_length
         }
         val confirmError = if (current.password == current.confirmPassword) {
             null
@@ -233,7 +245,7 @@ class RegisterViewModel @Inject constructor(
                 lastName = current.lastName,
                 email = current.email,
                 password = current.password,
-                locale = Locale.getDefault().toLanguageTag(),
+                locale = appLocaleTag(),
                 timezone = ZoneId.systemDefault().id,
             )
             if (result is ApiResult.Failure) {
@@ -389,10 +401,10 @@ class PasswordRecoveryViewModel @Inject constructor(
 
     fun resetPassword() {
         val current = _state.value
-        val passwordError = if (current.password.length >= LoginViewModel.MIN_PASSWORD) {
+        val passwordError = if (current.password.length >= NEW_PASSWORD_MIN_LENGTH) {
             null
         } else {
-            R.string.validation_password_length
+            R.string.validation_password_setup_length
         }
         val confirmError = if (current.password == current.confirmPassword) {
             null

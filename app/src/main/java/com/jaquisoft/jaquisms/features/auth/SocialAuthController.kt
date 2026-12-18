@@ -30,7 +30,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.security.SecureRandom
 import java.util.Base64
-import java.util.Locale
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -135,7 +134,7 @@ class SocialAuthController @Inject constructor(
             email = email,
             acceptTerms = acceptTerms,
             acceptPrivacyPolicy = acceptPrivacyPolicy,
-            locale = Locale.getDefault().toLanguageTag(),
+            locale = appLocaleTag(),
             timezone = ZoneId.systemDefault().id,
         )
         _status.value = SocialAuthStatus.Idle

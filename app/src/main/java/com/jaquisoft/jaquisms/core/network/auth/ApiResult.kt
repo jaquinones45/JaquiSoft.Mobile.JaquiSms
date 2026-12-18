@@ -118,8 +118,11 @@ enum class AppErrorCode {
     UNKNOWN_ERROR;
 
     companion object {
+        fun fromApiOrNull(value: String?): AppErrorCode? =
+            entries.firstOrNull { it.name == value }
+
         fun fromApi(value: String?): AppErrorCode =
-            entries.firstOrNull { it.name == value } ?: UNKNOWN_ERROR
+            fromApiOrNull(value) ?: UNKNOWN_ERROR
 
         fun fromHttpStatus(status: Int): AppErrorCode = when (status) {
             400 -> VALIDATION_ERROR
@@ -201,7 +204,7 @@ private fun parseErrorBody(json: Json, raw: String?, status: Int): AppError {
     val dto = raw?.takeIf { it.isNotBlank() }?.let {
         runCatching { json.decodeFromString(ApiErrorDto.serializer(), it) }.getOrNull()
     }
-    val code = dto?.code?.let(AppErrorCode::fromApi)
+    val code = dto?.code?.let(AppErrorCode::fromApiOrNull)
         ?: AppErrorCode.fromHttpStatus(status)
     return AppError(code, dto?.message, status)
 }
