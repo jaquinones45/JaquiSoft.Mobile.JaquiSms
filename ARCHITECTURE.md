@@ -271,3 +271,16 @@ Login / Onboarding ──► AuthRepository ──► AuthApiProvider ──► 
 - Pruebas: fase 09.1 añadió `SocialAuthRepositoryTest` y `SocialAuthControllerTest`; total
   actual **173/173** unitarias.
 - Detalle en `docs/auth/*.md` y `docs/PHASE_09_1_REPORT.md`.
+
+## JaquiSMS Connect (fase 10.7)
+
+- La sección JaquiLead vive en la pestaña **Conexión** (`features/connect/` y
+  `ConnectViewModel`): entrada por QR (CameraX + ZXing, permiso `CAMERA` en tiempo de
+  ejecución), código manual `XXXX-XXXX`, autorización con dispositivo/SIM configurados
+  (SIM cambiable), espera de aprobación, resultado y cuentas conectadas.
+- Red en `core/network/connect/`; `ConnectRepository` y `ConnectMappers`; el App Link
+  `https://jaquisms.jaquaisoft.com/connect?token=...` se valida por host y formato `jqc_...`
+  antes de procesarse y nunca se registra ni persiste.
+- Se conservan exactamente las 3 pestañas (`Inicio`, `Conexión`, `Ajustes`); sin nuevos
+  mecanismos de envío SMS ni servicios en segundo plano.
+- Detalle en `../docs/integrations/jaquisms-connect/`.

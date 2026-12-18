@@ -37,6 +37,7 @@ import com.jaquisoft.jaquisms.features.auth.CompleteRegistrationScreen
 import com.jaquisoft.jaquisms.features.auth.EmailVerificationScreen
 import com.jaquisoft.jaquisms.features.auth.SessionExpiredScreen
 import com.jaquisoft.jaquisms.features.auth.SocialAuthController
+import com.jaquisoft.jaquisms.features.connect.ConnectDeepLinkHandler
 import com.jaquisoft.jaquisms.features.onboarding.SetupWizardScreen
 import com.jaquisoft.jaquisms.features.splash.SplashScreen
 import com.jaquisoft.jaquisms.features.update.UpdateDialog
@@ -52,10 +53,14 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var socialAuth: SocialAuthController
 
+    @Inject
+    lateinit var connectDeepLinks: ConnectDeepLinkHandler
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         socialAuth.handleIncomingLink(intent?.dataString)
+        connectDeepLinks.handleIncoming(intent?.dataString)
         setContent {
             val mainViewModel: MainViewModel = hiltViewModel()
             val settings by mainViewModel.settings.collectAsStateWithLifecycle()
@@ -122,6 +127,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         socialAuth.handleIncomingLink(intent.dataString)
+        connectDeepLinks.handleIncoming(intent.dataString)
     }
 }
 
@@ -131,6 +137,22 @@ private fun AuthenticatedApp(settings: AppSettings?) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val pendingConnectToken by mainViewModel.pendingConnectToken.collectAsStateWithLifecycle()
+
+    LaunchedEffect(pendingConnectToken) {
+        if (pendingConnectToken == null) return@LaunchedEffect
+        val route = navController.currentBackStackEntry?.destination?.route
+        if (route == Routes.CONNECT_AUTHORIZE) {
+            navController.navigate(Routes.CONNECT_AUTHORIZE) {
+                popUpTo(Routes.CONNECT_AUTHORIZE) { inclusive = true }
+                launchSingleTop = true
+            }
+        } else {
+            navController.navigate(Routes.CONNECT_AUTHORIZE) {
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         bottomBar = {

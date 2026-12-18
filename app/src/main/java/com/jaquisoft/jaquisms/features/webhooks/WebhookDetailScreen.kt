@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
 import com.jaquisoft.jaquisms.core.designsystem.DetailScaffold
@@ -51,6 +52,7 @@ import com.jaquisoft.jaquisms.features.auth.message
 @Composable
 fun WebhookDetailScreen(
     onBack: () -> Unit,
+    onEdit: () -> Unit,
     onOpenSecret: () -> Unit,
     onDeleted: () -> Unit,
     viewModel: WebhookDetailViewModel = hiltViewModel(),
@@ -61,6 +63,11 @@ fun WebhookDetailScreen(
     var testMessage by remember { mutableStateOf("") }
     var rotating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.load()
+        onPauseOrDispose { }
+    }
 
     state.notice?.let { notice ->
         val text = stringResource(notice)
@@ -110,6 +117,7 @@ fun WebhookDetailScreen(
                             webhook = webhook,
                             busy = state.busy,
                             canManage = state.canManage,
+                            onEdit = onEdit,
                             onTest = { testing = true },
                             onPause = viewModel::pause,
                             onResume = viewModel::resume,
@@ -336,6 +344,7 @@ private fun WebhookActions(
     webhook: WebhookInfo,
     busy: Boolean,
     canManage: Boolean,
+    onEdit: () -> Unit,
     onTest: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
@@ -351,6 +360,9 @@ private fun WebhookActions(
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        TextButton(onClick = onEdit, enabled = !busy) {
+            Text(stringResource(R.string.webhook_edit))
+        }
         TextButton(onClick = onTest, enabled = !busy && webhook.isActive) {
             Text(stringResource(R.string.webhook_test_send))
         }

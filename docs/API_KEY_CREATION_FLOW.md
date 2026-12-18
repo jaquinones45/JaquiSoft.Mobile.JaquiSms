@@ -7,9 +7,9 @@
 1. **General**: nombre, descripción, entorno `LIVE`/`TEST` con advertencia de que
    TEST nunca envía SMS reales. Sugerencias: JaquiLead, JaquiPos, JaquiBot.
 2. **Dispositivos**: `ALL` o `SELECTED`; selección de dispositivos y SIMs.
-3. **Permisos**: scopes seleccionables (`integration:validate`, `devices:read`,
-   `devices:status`); los reservados (`sms:send`, `sms:read`, `usage:read`) se
-   muestran deshabilitados.
+3. **Permisos**: los 7 scopes son seleccionables (`integration:validate`,
+   `devices:read`, `devices:status`, `sms:send`, `sms:read`, `sms:cancel`,
+   `usage:read`); no hay scopes reservados en la app.
 4. **Límites**: segmentos diarios/mensuales, RPM, países ISO, expiración.
 5. **Confirmar**: resumen y **Generar API Key**.
 

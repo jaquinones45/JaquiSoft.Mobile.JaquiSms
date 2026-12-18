@@ -13,6 +13,14 @@ import com.jaquisoft.jaquisms.features.accounts.AccountSettingsScreen
 import com.jaquisoft.jaquisms.features.accounts.InvitationsScreen
 import com.jaquisoft.jaquisms.features.accounts.MembersScreen
 import com.jaquisoft.jaquisms.features.connection.ConnectionScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectAuthorizeScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectConnectionDetailScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectConnectionsScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectEntryScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectManualCodeScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectPendingScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectResultScreen
+import com.jaquisoft.jaquisms.features.connect.ConnectScannerScreen
 import com.jaquisoft.jaquisms.features.consent.ConsentScreen
 import com.jaquisoft.jaquisms.features.devices.DeviceDetailScreen
 import com.jaquisoft.jaquisms.features.devices.DeviceRegistrationScreen
@@ -88,7 +96,124 @@ fun JaquiSmsNavHost(
                 onOpenGuide = { navController.navigate(Routes.INTEGRATION_GUIDE) },
                 onOpenAdvanced = { navController.navigate(Routes.ADVANCED_SETTINGS) },
                 onOpenDeveloperTools = { navController.navigate(Routes.DEVELOPER_TOOLS) },
+                onOpenConnectEntry = { navController.navigate(Routes.CONNECT_ENTRY) },
+                onOpenConnectConnections = { navController.navigate(Routes.CONNECT_CONNECTIONS) },
+                onOpenConnectConnection = { connectionId ->
+                    navController.navigate(Routes.connectConnectionDetail(connectionId))
+                },
                 onSecretReady = { navController.navigate(Routes.API_KEY_CREATED) },
+            )
+        }
+        composable(Routes.CONNECT_ENTRY) {
+            ConnectEntryScreen(
+                onBack = { navController.popBackStack() },
+                onScanQr = { navController.navigate(Routes.CONNECT_SCANNER) },
+                onManualCode = { navController.navigate(Routes.CONNECT_MANUAL_CODE) },
+                onLinkAccepted = {
+                    navController.navigate(Routes.CONNECT_AUTHORIZE) {
+                        popUpTo(Routes.CONNECT_ENTRY) { inclusive = true }
+                    }
+                },
+                onOpenConnections = { navController.navigate(Routes.CONNECT_CONNECTIONS) },
+            )
+        }
+        composable(Routes.CONNECT_MANUAL_CODE) {
+            ConnectManualCodeScreen(
+                onBack = { navController.popBackStack() },
+                onResolved = {
+                    navController.navigate(Routes.CONNECT_AUTHORIZE) {
+                        popUpTo(Routes.CONNECT_ENTRY) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(Routes.CONNECT_SCANNER) {
+            ConnectScannerScreen(
+                onBack = { navController.popBackStack() },
+                onTokenScanned = {
+                    navController.navigate(Routes.CONNECT_AUTHORIZE) {
+                        popUpTo(Routes.CONNECT_ENTRY) { inclusive = true }
+                    }
+                },
+                onManualFallback = {
+                    navController.navigate(Routes.CONNECT_MANUAL_CODE) {
+                        popUpTo(Routes.CONNECT_ENTRY) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(Routes.CONNECT_AUTHORIZE) {
+            ConnectAuthorizeScreen(
+                onBack = { navController.popBackStack() },
+                onAuthorized = { requestId ->
+                    navController.navigate(Routes.connectPending(requestId)) {
+                        popUpTo(Routes.CONNECT_ENTRY) { inclusive = true }
+                    }
+                },
+                onRestart = {
+                    navController.navigate(Routes.CONNECT_ENTRY) {
+                        popUpTo(Routes.CONNECT_AUTHORIZE) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
+                onRegisterDevice = { navController.navigate(Routes.DEVICE_REGISTRATION) },
+            )
+        }
+        composable(
+            route = Routes.CONNECT_PENDING,
+            arguments = listOf(navArgument("requestId") { type = NavType.StringType }),
+        ) {
+            ConnectPendingScreen(
+                onGoHome = {
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.HOME) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onFinished = { requestId ->
+                    navController.navigate(Routes.connectResult(requestId)) {
+                        popUpTo(Routes.CONNECT_PENDING) { inclusive = true }
+                    }
+                },
+            )
+        }
+        composable(
+            route = Routes.CONNECT_RESULT,
+            arguments = listOf(navArgument("requestId") { type = NavType.StringType }),
+        ) {
+            ConnectResultScreen(
+                onGoHome = {
+                    navController.navigate(Routes.HOME) {
+                        popUpTo(Routes.HOME) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onRetry = {
+                    navController.navigate(Routes.CONNECT_ENTRY) {
+                        popUpTo(Routes.HOME) { inclusive = false }
+                        launchSingleTop = true
+                    }
+                },
+                onOpenConnection = { connectionId ->
+                    navController.navigate(Routes.connectConnectionDetail(connectionId))
+                },
+            )
+        }
+        composable(Routes.CONNECT_CONNECTIONS) {
+            ConnectConnectionsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenConnection = { connectionId ->
+                    navController.navigate(Routes.connectConnectionDetail(connectionId))
+                },
+                onLinkApplication = { navController.navigate(Routes.CONNECT_ENTRY) },
+            )
+        }
+        composable(
+            route = Routes.CONNECT_CONNECTION_DETAIL,
+            arguments = listOf(navArgument("connectionId") { type = NavType.StringType }),
+        ) {
+            ConnectConnectionDetailScreen(
+                onBack = { navController.popBackStack() },
             )
         }
         composable(Routes.HISTORY) {
@@ -307,6 +432,17 @@ fun JaquiSmsNavHost(
             WebhookWizardScreen(
                 onBack = { navController.popBackStack() },
                 onCreated = { navController.navigate(Routes.WEBHOOK_SECRET) },
+                onSaved = { navController.popBackStack() },
+            )
+        }
+        composable(
+            route = Routes.WEBHOOK_EDIT,
+            arguments = listOf(navArgument("webhookId") { type = NavType.StringType }),
+        ) {
+            WebhookWizardScreen(
+                onBack = { navController.popBackStack() },
+                onCreated = { navController.popBackStack() },
+                onSaved = { navController.popBackStack() },
             )
         }
         composable(Routes.WEBHOOK_SECRET) {
@@ -325,6 +461,10 @@ fun JaquiSmsNavHost(
         ) {
             WebhookDetailScreen(
                 onBack = { navController.popBackStack() },
+                onEdit = {
+                    val id = it.arguments?.getString("webhookId").orEmpty()
+                    navController.navigate(Routes.webhookEdit(id))
+                },
                 onOpenSecret = { navController.navigate(Routes.WEBHOOK_SECRET) },
                 onDeleted = {
                     navController.navigate(Routes.WEBHOOKS) {

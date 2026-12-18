@@ -143,3 +143,16 @@ object WebhookValidation {
     fun isValidSelection(events: Collection<String>): Boolean =
         events.isNotEmpty() && events.all { it in WebhookEvents.ALL }
 }
+
+/**
+ * API Keys linked to a webhook that should also allow reading SMS status
+ * (`sms:read`) so the receiver can poll message state without a 403.
+ */
+object WebhookSmsScope {
+    fun missingSmsRead(keys: List<ApiKeyInfo>, selectedIds: Set<String>): List<ApiKeyInfo> =
+        keys.filter {
+            it.id in selectedIds &&
+                it.isMutable &&
+                ApiKeyScopes.SMS_READ !in it.scopes
+        }
+}

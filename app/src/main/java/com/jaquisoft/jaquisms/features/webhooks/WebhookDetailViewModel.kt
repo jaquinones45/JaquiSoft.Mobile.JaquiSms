@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class WebhookDetailUiState(
-    val loading: Boolean = true,
+    val loading: Boolean = false,
     val error: AppErrorCode? = null,
     val webhook: WebhookInfo? = null,
     val deliveries: List<WebhookDeliveryInfo> = emptyList(),
@@ -62,8 +62,9 @@ class WebhookDetailViewModel @Inject constructor(
     }
 
     fun load() {
+        if (_state.value.loading) return
+        _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
             when (val result = webhooks.detail(webhookId)) {
                 is ApiResult.Success -> _state.update {
                     it.copy(loading = false, webhook = result.value)

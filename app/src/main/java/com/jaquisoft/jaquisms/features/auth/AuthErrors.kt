@@ -96,6 +96,31 @@ fun AppErrorCode.messageRes(): Int = when (this) {
     AppErrorCode.SOCIAL_AUTH_UNAVAILABLE -> R.string.error_social_unavailable
     AppErrorCode.SOCIAL_NO_CREDENTIALS -> R.string.error_social_no_accounts
     AppErrorCode.SOCIAL_AUTH_FAILED -> R.string.error_social_failed
+    AppErrorCode.CONNECT_DISABLED -> R.string.error_connect_disabled
+    AppErrorCode.CONNECT_PLAN_NOT_ELIGIBLE -> R.string.error_connect_plan_not_eligible
+    AppErrorCode.CONNECT_INVALID_CODE -> R.string.error_connect_invalid_code
+    AppErrorCode.CONNECT_CODE_EXPIRED,
+    AppErrorCode.CONNECT_APPROVAL_EXPIRED,
+    -> R.string.error_connect_code_expired
+    AppErrorCode.CONNECT_CODE_ALREADY_USED -> R.string.error_connect_code_used
+    AppErrorCode.CONNECT_TOO_MANY_ATTEMPTS -> R.string.error_connect_too_many_attempts
+    AppErrorCode.CONNECT_REQUEST_NOT_FOUND -> R.string.error_connect_request_not_found
+    AppErrorCode.CONNECT_REQUEST_ALREADY_PROCESSED -> R.string.error_connect_request_processed
+    AppErrorCode.CONNECT_DEVICE_NOT_AUTHORIZED -> R.string.error_connect_device_not_authorized
+    AppErrorCode.CONNECT_DEVICE_REVOKED -> R.string.error_connect_device_revoked
+    AppErrorCode.CONNECT_SIM_UNAVAILABLE -> R.string.error_connect_sim_unavailable
+    AppErrorCode.CONNECT_PERMISSION_REQUIRED -> R.string.error_connect_permission_required
+    AppErrorCode.CONNECT_ACCOUNT_MISMATCH -> R.string.error_connect_account_mismatch
+    AppErrorCode.CONNECT_SERVICE_UNAVAILABLE,
+    AppErrorCode.CONNECT_SERVICE_AUTH_FAILED,
+    AppErrorCode.CONNECT_PROVISIONING_FAILED,
+    AppErrorCode.CONNECT_CREDENTIAL_EXCHANGE_FAILED,
+    AppErrorCode.CONNECT_WEBHOOK_VERIFICATION_FAILED,
+    -> R.string.error_connect_service_unavailable
+    AppErrorCode.CONNECT_CONNECTION_ALREADY_EXISTS -> R.string.error_connect_already_exists
+    AppErrorCode.CONNECT_CONNECTION_REVOKED -> R.string.error_connect_connection_revoked
+    AppErrorCode.CONNECT_CONNECTION_NOT_FOUND -> R.string.error_connect_connection_not_found
+    AppErrorCode.CONNECT_PENDING_LIMIT_EXCEEDED -> R.string.error_connect_pending_limit
     AppErrorCode.SERVICE_UNAVAILABLE -> R.string.error_service_unavailable
     AppErrorCode.INTERNAL_ERROR -> R.string.error_internal
     AppErrorCode.NETWORK_ERROR -> R.string.error_network_unavailable

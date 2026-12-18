@@ -8,13 +8,16 @@ import com.jaquisoft.jaquisms.core.deviceauth.DeviceContextManager
 import com.jaquisoft.jaquisms.core.network.auth.ApiResult
 import com.jaquisoft.jaquisms.core.network.auth.AppErrorCode
 import com.jaquisoft.jaquisms.data.repository.ApiKeyRepository
+import com.jaquisoft.jaquisms.data.repository.ConnectRepository
 import com.jaquisoft.jaquisms.data.repository.DeviceRepository
 import com.jaquisoft.jaquisms.data.repository.SettingsRepository
 import com.jaquisoft.jaquisms.domain.model.ApiKeyInfo
 import com.jaquisoft.jaquisms.domain.model.ApiKeyStatus
+import com.jaquisoft.jaquisms.domain.model.ConnectConnectionInfo
 import com.jaquisoft.jaquisms.domain.model.DeviceAccessMode
 import com.jaquisoft.jaquisms.domain.model.DeviceSummary
 import com.jaquisoft.jaquisms.domain.model.IntegrationApplication
+import com.jaquisoft.jaquisms.features.connect.CONNECT_PERMISSION
 import com.jaquisoft.jaquisms.features.integrations.ApiKeySecretStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -36,6 +39,10 @@ data class ConnectionUiState(
     val integrationsError: AppErrorCode? = null,
     val apiBaseUrl: String = "",
     val canManage: Boolean = false,
+    val canConnect: Boolean = false,
+    val connectConnections: List<ConnectConnectionInfo> = emptyList(),
+    val connectLoading: Boolean = true,
+    val connectError: AppErrorCode? = null,
     val busy: Boolean = false,
     val goToSecret: Boolean = false,
 ) {
@@ -57,6 +64,7 @@ data class ConnectionUiState(
 class ConnectionViewModel @Inject constructor(
     private val devices: DeviceRepository,
     private val apiKeys: ApiKeyRepository,
+    private val connect: ConnectRepository,
     private val deviceContext: DeviceContextManager,
     private val session: SessionManager,
     private val settings: SettingsRepository,
@@ -74,6 +82,8 @@ class ConnectionViewModel @Inject constructor(
                     it.copy(
                         canManage = auth is AuthState.Authenticated &&
                             auth.activeAccount.role.permissions().contains("api_keys:manage"),
+                        canConnect = auth is AuthState.Authenticated &&
+                            auth.activeAccount.role.permissions().contains(CONNECT_PERMISSION),
                     )
                 }
             }
@@ -99,7 +109,16 @@ class ConnectionViewModel @Inject constructor(
     fun refresh() {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null, integrationsLoading = true, integrationsError = null) }
+            _state.update {
+                it.copy(
+                    loading = true,
+                    error = null,
+                    integrationsLoading = true,
+                    integrationsError = null,
+                    connectLoading = true,
+                    connectError = null,
+                )
+            }
             launch {
                 when (val result = apiKeys.applications()) {
                     is ApiResult.Success -> _state.update {
@@ -111,6 +130,20 @@ class ConnectionViewModel @Inject constructor(
                 }
             }
             val auth = session.state.value as? AuthState.Authenticated
+            if (auth?.activeAccount?.role?.permissions()?.contains(CONNECT_PERMISSION) == true) {
+                launch {
+                    when (val result = connect.listConnections()) {
+                        is ApiResult.Success -> _state.update {
+                            it.copy(connectLoading = false, connectConnections = result.value)
+                        }
+                        is ApiResult.Failure -> _state.update {
+                            it.copy(connectLoading = false, connectError = result.error.code)
+                        }
+                    }
+                }
+            } else {
+                _state.update { it.copy(connectLoading = false) }
+            }
             if (auth?.activeAccount?.role?.permissions()?.contains("api_keys:manage") == true) {
                 launch {
                     when (val result = apiKeys.list()) {

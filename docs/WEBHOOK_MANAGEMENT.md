@@ -18,12 +18,12 @@ cuenta. Toda la lógica sensible vive en el backend; la app solo presenta el con
 | Pantalla | Archivo | Ruta | Datos |
 | --- | --- | --- | --- |
 | Lista de webhooks | `WebhooksScreen.kt` | `webhooks` | `GET /webhooks` |
-| Asistente de creación (5 pasos) | `WebhookWizardScreen.kt` | `webhook_wizard` | `GET /devices`, `GET /api-keys`, `POST /webhooks` |
+| Asistente de webhook (5 pasos) | `WebhookWizardScreen.kt` | `webhook_wizard` (crear) · `webhook_edit/{webhookId}` (editar) | `GET /devices`, `GET /api-keys`, `POST /webhooks`, `PATCH /webhooks/{id}`, `PATCH /api-keys/{id}` |
 | Secreto one-shot | `WebhookSecretScreen.kt` | `webhook_secret` | respuesta de creación/rotación |
 | Detalle | `WebhookDetailScreen.kt` | `webhook_detail/{webhookId}` | `GET /webhooks/{id}` + entregas |
 | Detalle de entrega | diálogo en `WebhookDetailScreen.kt` | — | `GET /webhooks/deliveries/{id}` + intentos |
 
-## Asistente de creación
+## Asistente de creación y edición
 
 1. **Nombre y URL** — nombre de 1 a 80 caracteres y URL HTTPS pública. El hint aclara que el
    servidor rechaza direcciones locales/privadas, redirecciones y puertos no permitidos
@@ -31,15 +31,26 @@ cuenta. Toda la lógica sensible vive en el backend; la app solo presenta el con
 2. **Eventos** — entre 1 y 20 eventos de los 17 disponibles; se recomiendan
    `sms.delivered`, `sms.failed` y `sms.unknown`.
 3. **Filtros** (opcional) — dispositivos y API Keys de la cuenta; sin filtros el webhook
-   recibe todos los eventos de la cuenta.
-4. **Revisión** — resumen de nombre, URL, eventos y filtros.
-5. **Confirmación** — se informa que el secreto de firma se muestra **una sola vez**.
+   recibe todos los eventos de la cuenta. Al seleccionar una API Key activa o pausada que no
+   tenga `sms:read` aparece el interruptor **“Añadir sms:read”** (activo por defecto): al
+   guardar se ejecuta `PATCH /api-keys/{id}` con los scopes actuales más `sms:read`, para que
+   el receptor pueda consultar el estado de los SMS sin recibir `403 INSUFFICIENT_SCOPE`.
+   Si el rol no tiene `api_keys:manage` se muestra un aviso y no se modifica la clave; las
+   claves revocadas/expiradas se omiten. Si el PATCH falla, el webhook igualmente se guarda y
+   se advierte que el scope no se agregó.
+4. **Revisión** — resumen de nombre, URL, eventos, filtros y cuántas claves recibirán
+   `sms:read`.
+5. **Confirmación** — en creación se informa que el secreto de firma se muestra **una sola
+   vez**; en edición se indica que los cambios aplican de inmediato y el secreto no cambia.
 
-La validación local es de forma (nombre, URL, al menos un evento); la autoridad final es el
-backend, que devuelve `problem+json` ante cualquier rechazo.
+La edición reutiliza el mismo asistente con los datos precargados (`GET /webhooks/{id}`) y
+guarda con `PATCH /webhooks/{id}`. La validación local es de forma (nombre, URL, al menos un
+evento); la autoridad final es el backend, que devuelve `problem+json` ante cualquier rechazo.
 
 ## Acciones del detalle
 
+- **Editar** — abre el asistente en modo edición (requiere `webhooks:manage`). El detalle se
+  refresca al volver.
 - **Enviar evento de prueba** (`webhook.test`) con mensaje opcional. Nunca envía SMS ni
   afecta el consumo.
 - **Pausar / Reanudar** — un webhook pausado no recibe entregas nuevas; las pendientes se

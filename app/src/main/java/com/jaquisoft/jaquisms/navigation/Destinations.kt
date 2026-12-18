@@ -31,6 +31,7 @@ object Routes {
     const val WEBHOOK_WIZARD = "webhook_wizard"
     const val WEBHOOK_SECRET = "webhook_secret"
     const val WEBHOOK_DETAIL = "webhook_detail/{webhookId}"
+    const val WEBHOOK_EDIT = "webhook_edit/{webhookId}"
     const val DEVELOPER_DOCS = "developer_docs"
     const val API_EXAMPLES = "api_examples"
     const val DEVELOPER_TOOLS = "developer_tools"
@@ -43,6 +44,14 @@ object Routes {
     const val USAGE = "usage"
     const val PENDING = "pending_messages"
     const val CONSENT = "consent"
+    const val CONNECT_ENTRY = "connect_entry"
+    const val CONNECT_MANUAL_CODE = "connect_manual_code"
+    const val CONNECT_SCANNER = "connect_scanner"
+    const val CONNECT_AUTHORIZE = "connect_authorize"
+    const val CONNECT_PENDING = "connect_pending/{requestId}"
+    const val CONNECT_RESULT = "connect_result/{requestId}"
+    const val CONNECT_CONNECTIONS = "connect_connections"
+    const val CONNECT_CONNECTION_DETAIL = "connect_connection_detail/{connectionId}"
 
     val bottomBarRoutes = setOf(HOME, CONNECTION, SETTINGS)
 
@@ -58,4 +67,13 @@ object Routes {
     fun remoteSmsDetail(jobId: String): String = "remote_sms_detail/${Uri.encode(jobId)}"
 
     fun webhookDetail(webhookId: String): String = "webhook_detail/${Uri.encode(webhookId)}"
+
+    fun webhookEdit(webhookId: String): String = "webhook_edit/${Uri.encode(webhookId)}"
+
+    fun connectPending(requestId: String): String = "connect_pending/${Uri.encode(requestId)}"
+
+    fun connectResult(requestId: String): String = "connect_result/${Uri.encode(requestId)}"
+
+    fun connectConnectionDetail(connectionId: String): String =
+        "connect_connection_detail/${Uri.encode(connectionId)}"
 }

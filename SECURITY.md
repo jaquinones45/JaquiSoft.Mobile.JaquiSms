@@ -171,3 +171,8 @@ No se solicitan `READ_SMS`, `RECEIVE_SMS` ni servicios de accesibilidad. La app 
 - Riesgos residuales: firma pendiente (keystore del propietario), pruebas en
   dispositivos reales y estabilidad prolongada ⏳; auditoría dinámica no
   realizada.
+- **JaquiSMS Connect (fase 10.7)**: el token del App Link `jqc_...` se valida por forma y
+  host, no se registra ni se persiste; `CAMERA` se solicita solo en tiempo de ejecución para
+  el escáner y no se añaden permisos de lectura/escritura de SMS personales ni IMEI; no se
+  muestran ni almacenan API Keys completas ni secretos de webhook; solo se mantienen las 3
+  pestañas existentes y los mecanismos de autenticación de dispositivo/sesión actuales.

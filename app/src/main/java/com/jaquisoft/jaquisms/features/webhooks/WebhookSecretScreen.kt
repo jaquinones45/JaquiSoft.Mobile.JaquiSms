@@ -48,6 +48,7 @@ fun WebhookSecretScreen(
 ) {
     SecureWindowEffect()
     val issued by viewModel.issued.collectAsStateWithLifecycle()
+    val scopeFailed by viewModel.scopeFailed.collectAsStateWithLifecycle()
     val current = issued
     var copied by remember { mutableStateOf(false) }
     var lastCopied by remember { mutableStateOf<String?>(null) }
@@ -153,6 +154,14 @@ fun WebhookSecretScreen(
 
         Spacer(Modifier.height(Spacing.md))
         PendingNotice(text = stringResource(R.string.webhook_secret_store_note))
+        if (scopeFailed) {
+            Spacer(Modifier.height(Spacing.sm))
+            Text(
+                text = stringResource(R.string.webhook_sms_scope_failed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
 
         Spacer(Modifier.height(Spacing.lg))
         Row(

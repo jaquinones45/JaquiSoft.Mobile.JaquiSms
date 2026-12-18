@@ -1,6 +1,11 @@
 package com.jaquisoft.jaquisms.features.webhooks
 
+import com.jaquisoft.jaquisms.domain.model.ApiKeyEnvironment
+import com.jaquisoft.jaquisms.domain.model.ApiKeyInfo
+import com.jaquisoft.jaquisms.domain.model.ApiKeyScopes
+import com.jaquisoft.jaquisms.domain.model.ApiKeyStatus
 import com.jaquisoft.jaquisms.domain.model.WebhookEvents
+import com.jaquisoft.jaquisms.domain.model.WebhookSmsScope
 import com.jaquisoft.jaquisms.domain.model.WebhookValidation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -43,4 +48,32 @@ class WebhookValidationTest {
         assertEquals(17, WebhookEvents.ALL.size)
         assertEquals(WebhookEvents.ALL.size, WebhookEvents.ALL.toSet().size)
     }
+
+    @Test
+    fun `sms read grants only cover selected mutable keys without the scope`() {
+        val withoutScope = key("jqs_key_1", ApiKeyStatus.ACTIVE, scopes = listOf(ApiKeyScopes.SMS_SEND))
+        val withScope = key("jqs_key_2", ApiKeyStatus.PAUSED, scopes = listOf(ApiKeyScopes.SMS_READ))
+        val revoked = key("jqs_key_3", ApiKeyStatus.REVOKED, scopes = emptyList())
+        val unselected = key("jqs_key_4", ApiKeyStatus.ACTIVE, scopes = emptyList())
+
+        val missing = WebhookSmsScope.missingSmsRead(
+            keys = listOf(withoutScope, withScope, revoked, unselected),
+            selectedIds = setOf(withScope.id, revoked.id, withoutScope.id),
+        )
+
+        assertEquals(listOf(withoutScope.id), missing.map { it.id })
+    }
+
+    private fun key(
+        id: String,
+        status: ApiKeyStatus,
+        scopes: List<String>,
+    ) = ApiKeyInfo(
+        id = id,
+        name = id,
+        environment = ApiKeyEnvironment.LIVE,
+        status = status,
+        maskedKey = "jqs_key_****",
+        scopes = scopes,
+    )
 }

@@ -13,6 +13,17 @@ Guía para agentes que trabajen en la app Android.
 - No desactivar la validación TLS; cleartext solo en redes de desarrollo declaradas.
 - No enviar SMS automáticamente al iniciar ni en pruebas.
 - No reintentar un envío si existe incertidumbre (marcar `UNKNOWN`).
+
+## Fase 10.7 — JaquiSMS Connect
+
+- La vinculación JaquiLead vive en la pestaña **Conexión**; se mantienen exactamente 3
+  pestañas (`Inicio`, `Conexión`, `Ajustes`).
+- Entradas: escáner QR (CameraX + ZXing, permiso `CAMERA` solo en tiempo de ejecución), código
+  manual `XXXX-XXXX` y App Link `https://jaquisms.jaquaisoft.com/connect?token=...`.
+- Validar host y formato `jqc_...` en el App Link; nunca registrar ni persistir el token.
+- Reutilizar el dispositivo y SIM configurados, permitiendo cambiar de SIM; sin credenciales
+  nuevas en el cliente para API Key ni secretos de webhook.
+- No añadir pestañas, permisos de SMS personales, IMEI, Firebase ni evasión del sistema.
 - Foreground Service: solo `GatewayService` con `foregroundServiceType="dataSync"`
   justificado, notificación visible y arranque desde acción del usuario o recuperación
   permitida; no usar `START_STICKY` como garantía, ni alarmas exactas, WakeLocks permanentes

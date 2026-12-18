@@ -13,6 +13,8 @@ class WebhookSecretViewModel @Inject constructor(
 
     val issued: StateFlow<IssuedWebhookSecret?> = secretStore.issued
 
+    val scopeFailed: StateFlow<Boolean> = secretStore.scopeFailed
+
     fun discard() {
         secretStore.clear()
     }

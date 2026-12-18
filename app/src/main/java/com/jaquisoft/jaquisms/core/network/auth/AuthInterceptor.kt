@@ -47,6 +47,8 @@ class AuthInterceptor @Inject constructor(
             path.startsWith("$API_PREFIX/api-keys/") ||
             path == "$API_PREFIX/webhooks" ||
             path.startsWith("$API_PREFIX/webhooks/") ||
+            path == "$API_PREFIX/connect" ||
+            path.startsWith("$API_PREFIX/connect/") ||
             path == "$API_PREFIX/dashboard" ||
             path.startsWith("$API_PREFIX/dashboard/") ||
             path == "$API_PREFIX/usage" ||

@@ -11,6 +11,8 @@ import com.jaquisoft.jaquisms.core.websocket.GatewayWebSocketClient
 import com.jaquisoft.jaquisms.data.mapper.AppSettings
 import com.jaquisoft.jaquisms.data.repository.AuthRepository
 import com.jaquisoft.jaquisms.data.repository.SettingsRepository
+import com.jaquisoft.jaquisms.features.connect.ConnectDeepLinkHolder
+import com.jaquisoft.jaquisms.features.connect.ConnectFlowStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,12 +27,17 @@ class MainViewModel @Inject constructor(
     private val session: SessionManager,
     private val webSocketClient: GatewayWebSocketClient,
     private val updates: UpdateManager,
+    private val connectDeepLinkHolder: ConnectDeepLinkHolder,
+    private val connectFlowStore: ConnectFlowStore,
 ) : ViewModel() {
 
     val settings: StateFlow<AppSettings?> = settingsRepository.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val authState: StateFlow<AuthState> = authRepository.state
+
+    /** Token from a JaquiSMS Connect App Link; memory only, cleared once consumed. */
+    val pendingConnectToken: StateFlow<String?> = connectDeepLinkHolder.pendingToken
 
     val wsState: StateFlow<ConnectionState> = webSocketClient.state
 
@@ -54,6 +61,8 @@ class MainViewModel @Inject constructor(
     }
 
     fun logout() {
+        connectDeepLinkHolder.clear()
+        connectFlowStore.clear()
         viewModelScope.launch { authRepository.logout() }
     }
 

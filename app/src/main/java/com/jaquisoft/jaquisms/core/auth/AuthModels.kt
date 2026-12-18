@@ -14,16 +14,19 @@ enum class AccountRole {
             "account:view", "account:update", "members:manage", "owners:manage",
             "devices:view", "devices:manage", "api_keys:manage", "sms:send",
             "history:view", "usage:view", "webhooks:manage", "audit:view",
+            "connect:manage",
         )
 
         ADMIN -> setOf(
             "account:view", "account:update", "members:manage",
             "devices:view", "devices:manage", "api_keys:manage", "sms:send",
             "history:view", "usage:view", "webhooks:manage", "audit:view",
+            "connect:manage",
         )
 
         OPERATOR -> setOf(
             "account:view", "devices:view", "sms:send", "history:view", "usage:view",
+            "connect:manage",
         )
 
         VIEWER -> setOf("account:view", "devices:view", "history:view", "usage:view")

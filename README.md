@@ -1,9 +1,11 @@
 # JaquiSoft.Mobile.JaquiSMS
 
-Aplicación Android nativa (Kotlin + Jetpack Compose) de **JaquiSMS Gateway**. Fase 10.5:
-**simplificación total de la experiencia** sobre la app comercial de las fases 07–09.1 —
-3 pestañas (Inicio, Conexión, Ajustes), onboarding de 3 pasos, gateway opt-in, Device Auth,
-API Keys/Integraciones, webhooks y motor SMS nativo.
+Aplicación Android nativa (Kotlin + Jetpack Compose) de **JaquiSMS Gateway**. Fase 10.7:
+JaquiSMS Connect sobre la app comercial simplificada de la fase 10.5 — 3 pestañas (Inicio,
+Conexión, Ajustes), onboarding de 3 pasos, gateway opt-in, Device Auth, API
+Keys/Integraciones, webhooks, motor SMS nativo y vinculación JaquiLead por QR, código manual
+`XXXX-XXXX` o App Link en la pestaña Conexión. `CAMERA` se solicita solo en tiempo de
+ejecución al abrir el escáner; sin Firebase/FCM ni lectura de SMS personales.
 
 Package: `com.jaquisoft.jaquisms` · Nombre visible: **JaquiSMS Gateway** · minSdk 26 · compileSdk/targetSdk 35
 

@@ -26,10 +26,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
 import com.jaquisoft.jaquisms.core.designsystem.DetailScaffold
 import com.jaquisoft.jaquisms.core.designsystem.InfoRow
+import com.jaquisoft.jaquisms.core.designsystem.LoadingState
 import com.jaquisoft.jaquisms.core.designsystem.PendingNotice
 import com.jaquisoft.jaquisms.core.designsystem.PrimaryActionButton
 import com.jaquisoft.jaquisms.core.designsystem.SectionCard
 import com.jaquisoft.jaquisms.core.designsystem.Spacing
+import com.jaquisoft.jaquisms.domain.model.ApiKeyScopes
 import com.jaquisoft.jaquisms.domain.model.WebhookEvents
 import com.jaquisoft.jaquisms.features.auth.message
 
@@ -37,6 +39,7 @@ import com.jaquisoft.jaquisms.features.auth.message
 fun WebhookWizardScreen(
     onBack: () -> Unit,
     onCreated: () -> Unit,
+    onSaved: () -> Unit,
     viewModel: WebhookWizardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -48,70 +51,113 @@ fun WebhookWizardScreen(
         }
     }
 
-    DetailScaffold(title = stringResource(R.string.webhook_wizard_title), onBack = onBack) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(Spacing.xl),
-        ) {
-            Text(
-                text = stringResource(R.string.apikey_step_counter, state.step),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = stepTitle(state.step),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Spacer(Modifier.height(Spacing.lg))
+    LaunchedEffect(state.saved) {
+        if (state.saved) {
+            onSaved()
+        }
+    }
 
-            when (state.step) {
-                1 -> BasicsStep(state, viewModel)
-                2 -> EventsStep(state, viewModel)
-                3 -> FiltersStep(state, viewModel)
-                4 -> ReviewStep(state)
-                else -> ConfirmStep(state)
-            }
-
-            state.stepError?.let { message ->
-                Spacer(Modifier.height(Spacing.md))
-                Text(
-                    text = stringResource(message),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-            state.error?.let { error ->
-                Spacer(Modifier.height(Spacing.md))
-                Text(
-                    text = error.message(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            }
-
-            Spacer(Modifier.height(Spacing.xl))
-            if (state.step < 5) {
-                PrimaryActionButton(
-                    text = stringResource(R.string.apikey_next),
-                    onClick = viewModel::next,
-                )
-            } else {
-                PrimaryActionButton(
-                    text = stringResource(R.string.webhook_wizard_create),
-                    onClick = viewModel::submit,
-                    loading = state.submitting,
-                    enabled = state.canManage,
-                )
-            }
-            if (state.step > 1) {
-                TextButton(onClick = viewModel::back, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.common_back))
+    DetailScaffold(
+        title = stringResource(
+            if (state.editing) R.string.webhook_wizard_edit_title else R.string.webhook_wizard_title,
+        ),
+        onBack = onBack,
+    ) { padding ->
+        if (state.loadingExisting) {
+            LoadingState(label = stringResource(R.string.webhook_loading))
+        } else if (state.editing && state.existing == null) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(Spacing.xl),
+            ) {
+                state.error?.let { error ->
+                    Text(
+                        text = error.message(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                TextButton(onClick = viewModel::load) {
+                    Text(stringResource(R.string.common_retry))
                 }
             }
-            Spacer(Modifier.height(Spacing.xl))
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(Spacing.xl),
+            ) {
+                Text(
+                    text = stringResource(R.string.apikey_step_counter, state.step),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stepTitle(state.step),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Spacer(Modifier.height(Spacing.lg))
+
+                when (state.step) {
+                    1 -> BasicsStep(state, viewModel)
+                    2 -> EventsStep(state, viewModel)
+                    3 -> FiltersStep(state, viewModel)
+                    4 -> ReviewStep(state)
+                    else -> ConfirmStep(state)
+                }
+
+                state.stepError?.let { message ->
+                    Spacer(Modifier.height(Spacing.md))
+                    Text(
+                        text = stringResource(message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                state.error?.let { error ->
+                    Spacer(Modifier.height(Spacing.md))
+                    Text(
+                        text = error.message(),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                if (state.scopeError != null) {
+                    Spacer(Modifier.height(Spacing.md))
+                    Text(
+                        text = stringResource(R.string.webhook_sms_scope_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+
+                Spacer(Modifier.height(Spacing.xl))
+                if (state.step < 5) {
+                    PrimaryActionButton(
+                        text = stringResource(R.string.apikey_next),
+                        onClick = viewModel::next,
+                    )
+                } else {
+                    PrimaryActionButton(
+                        text = stringResource(
+                            if (state.editing) R.string.webhook_wizard_save else R.string.webhook_wizard_create,
+                        ),
+                        onClick = viewModel::submit,
+                        loading = state.submitting,
+                        enabled = state.canManage,
+                    )
+                }
+                if (state.step > 1) {
+                    TextButton(onClick = viewModel::back, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.common_back))
+                    }
+                }
+                Spacer(Modifier.height(Spacing.xl))
+            }
         }
     }
 }
@@ -213,6 +259,28 @@ private fun FiltersStep(state: WebhookWizardUiState, viewModel: WebhookWizardVie
                     checked = key.id in state.selectedApiKeyIds,
                     onToggle = { viewModel.toggleApiKey(key.id) },
                 )
+                if (key.id in state.selectedApiKeyIds) {
+                    when {
+                        ApiKeyScopes.SMS_READ in key.scopes ->
+                            ScopeNote(stringResource(R.string.webhook_sms_scope_present))
+
+                        !key.isMutable ->
+                            ScopeNote(stringResource(R.string.webhook_sms_scope_immutable))
+
+                        !state.canManageKeys ->
+                            ScopeNote(stringResource(R.string.webhook_sms_scope_no_permission))
+
+                        else -> {
+                            ToggleRow(
+                                label = stringResource(R.string.webhook_sms_scope_toggle),
+                                checked = key.id in state.smsReadGrants,
+                                onToggle = { viewModel.toggleSmsReadGrant(key.id) },
+                                modifier = Modifier.padding(start = Spacing.lg),
+                            )
+                            ScopeNote(text = stringResource(R.string.webhook_sms_scope_toggle_hint))
+                        }
+                    }
+                }
             }
         }
     }
@@ -243,6 +311,12 @@ private fun ReviewStep(state: WebhookWizardUiState) {
                 state.selectedApiKeyIds.size.toString()
             },
         )
+        if (state.smsReadGrants.isNotEmpty()) {
+            InfoRow(
+                label = stringResource(R.string.webhook_sms_scope_review),
+                value = stringResource(R.string.webhook_sms_scope_review_value, state.smsReadGrants.size),
+            )
+        }
     }
     Spacer(Modifier.height(Spacing.md))
     SectionCard(title = stringResource(R.string.webhook_events_title)) {
@@ -257,12 +331,16 @@ private fun ReviewStep(state: WebhookWizardUiState) {
 private fun ConfirmStep(state: WebhookWizardUiState) {
     SectionCard(title = stringResource(R.string.webhook_step_confirm)) {
         Text(
-            text = stringResource(R.string.webhook_confirm_body),
+            text = stringResource(
+                if (state.editing) R.string.webhook_confirm_edit_body else R.string.webhook_confirm_body,
+            ),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
-    Spacer(Modifier.height(Spacing.md))
-    PendingNotice(text = stringResource(R.string.webhook_secret_once_note))
+    if (!state.editing) {
+        Spacer(Modifier.height(Spacing.md))
+        PendingNotice(text = stringResource(R.string.webhook_secret_once_note))
+    }
     if (!state.canManage) {
         Spacer(Modifier.height(Spacing.sm))
         Text(
@@ -274,9 +352,14 @@ private fun ConfirmStep(state: WebhookWizardUiState) {
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
+private fun ToggleRow(
+    label: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .toggleable(value = checked, onValueChange = { onToggle() })
             .padding(vertical = Spacing.xs),
@@ -285,4 +368,14 @@ private fun ToggleRow(label: String, checked: Boolean, onToggle: () -> Unit) {
         Checkbox(checked = checked, onCheckedChange = null)
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+@Composable
+private fun ScopeNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.padding(start = Spacing.xl, bottom = Spacing.xs),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

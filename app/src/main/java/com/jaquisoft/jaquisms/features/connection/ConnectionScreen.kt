@@ -49,6 +49,7 @@ import com.jaquisoft.jaquisms.domain.model.ApiKeyInfo
 import com.jaquisoft.jaquisms.domain.model.DeviceConnectionStatus
 import com.jaquisoft.jaquisms.domain.model.DeviceSummary
 import com.jaquisoft.jaquisms.features.auth.message
+import com.jaquisoft.jaquisms.features.connect.JaquiLeadConnectSection
 import com.jaquisoft.jaquisms.features.integrations.ConnectedApplicationsCard
 import com.jaquisoft.jaquisms.features.integrations.label
 import com.jaquisoft.jaquisms.features.integrations.tone
@@ -63,6 +64,9 @@ fun ConnectionScreen(
     onOpenGuide: () -> Unit,
     onOpenAdvanced: () -> Unit,
     onOpenDeveloperTools: () -> Unit,
+    onOpenConnectEntry: () -> Unit,
+    onOpenConnectConnections: () -> Unit,
+    onOpenConnectConnection: (String) -> Unit,
     onSecretReady: () -> Unit,
     viewModel: ConnectionViewModel = hiltViewModel(),
 ) {
@@ -101,6 +105,18 @@ fun ConnectionScreen(
             loading = state.integrationsLoading,
             error = state.integrationsError,
             onOpenKey = onOpenApiKey.takeIf { state.canManage },
+            onRetry = viewModel::refresh,
+        )
+        Spacer(Modifier.height(Spacing.md))
+
+        JaquiLeadConnectSection(
+            connections = state.connectConnections,
+            loading = state.connectLoading,
+            error = state.connectError,
+            canConnect = state.canConnect,
+            onLink = onOpenConnectEntry,
+            onViewAll = onOpenConnectConnections,
+            onOpenConnection = onOpenConnectConnection,
             onRetry = viewModel::refresh,
         )
         Spacer(Modifier.height(Spacing.md))

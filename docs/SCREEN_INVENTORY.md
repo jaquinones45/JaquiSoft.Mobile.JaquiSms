@@ -40,9 +40,9 @@ filas 3 (auth) y 25 (cuenta) representan varios archivos cada una.
 | 27 | Auditoría | features/sessions/SessionsScreens.kt | `audit` | audit |
 | 28 | Diagnóstico | features/diagnostics/DiagnosticsScreen.kt | `diagnostics` | estado local |
 | 29 | Webhooks | features/webhooks/WebhooksScreen.kt | `webhooks` | `/webhooks` (solo si `WEBHOOKS_UI_ENABLED`) |
-| 30 | Asistente de webhook (5 pasos) | features/webhooks/WebhookWizardScreen.kt | `webhook_wizard` | devices + api-keys + `/webhooks` |
+| 30 | Asistente de webhook (5 pasos) | features/webhooks/WebhookWizardScreen.kt | `webhook_wizard` (crear) · `webhook_edit/{webhookId}` (editar) | devices + api-keys + `/webhooks`, `PATCH /webhooks/{id}`, `PATCH /api-keys/{id}` |
 | 31 | Secreto de webhook (one-shot) | features/webhooks/WebhookSecretScreen.kt | `webhook_secret` | memoria, sin persistencia |
-| 32 | Detalle de webhook y entregas | features/webhooks/WebhookDetailScreen.kt | `webhook_detail/{webhookId}` | `/webhooks/{id}`, deliveries, attempts |
+| 32 | Detalle de webhook y entregas | features/webhooks/WebhookDetailScreen.kt | `webhook_detail/{webhookId}` | `/webhooks/{id}`, deliveries, attempts; acción Editar |
 | 33 | Documentación de API | features/integrations/DeveloperDocsScreen.kt | `developer_docs` | estático + Swagger |
 | 34 | Ejemplos de API | features/integrations/ApiExamplesScreen.kt | `api_examples` | estático |
 

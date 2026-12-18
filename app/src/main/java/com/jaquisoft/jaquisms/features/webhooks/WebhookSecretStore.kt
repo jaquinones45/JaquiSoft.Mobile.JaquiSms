@@ -16,11 +16,20 @@ class WebhookSecretStore @Inject constructor() {
     private val _issued = MutableStateFlow<IssuedWebhookSecret?>(null)
     val issued: StateFlow<IssuedWebhookSecret?> = _issued.asStateFlow()
 
+    private val _scopeFailed = MutableStateFlow(false)
+    val scopeFailed: StateFlow<Boolean> = _scopeFailed.asStateFlow()
+
     fun put(value: IssuedWebhookSecret) {
         _issued.value = value
     }
 
+    /** Marks that the linked keys could not receive `sms:read` on creation. */
+    fun markScopeFailed() {
+        _scopeFailed.value = true
+    }
+
     fun clear() {
         _issued.value = null
+        _scopeFailed.value = false
     }
 }

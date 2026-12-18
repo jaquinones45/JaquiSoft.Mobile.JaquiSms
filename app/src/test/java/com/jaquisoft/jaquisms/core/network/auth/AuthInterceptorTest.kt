@@ -121,6 +121,22 @@ class AuthInterceptorTest {
     }
 
     @Test
+    fun `sends account header to connect routes`() {
+        call("/api/v1/connect/resolve")
+        call("/api/v1/connect/authorize")
+        call("/api/v1/connect/requests/req_1")
+        call("/api/v1/connect/requests/req_1/cancel")
+        call("/api/v1/connect/connections")
+        call("/api/v1/connect/connections/cnx_1")
+        call("/api/v1/connect/connections/cnx_1/pause")
+        call("/api/v1/connect/connections/cnx_1/resume")
+
+        repeat(8) {
+            assertEquals("acc_1", server.takeRequest().getHeader(AuthInterceptor.ACCOUNT_HEADER))
+        }
+    }
+
+    @Test
     fun `does not treat device self routes as account scoped`() {
         call("/api/v1/device/me")
 
