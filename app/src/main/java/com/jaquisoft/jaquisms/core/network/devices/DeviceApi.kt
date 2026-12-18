@@ -8,6 +8,7 @@ import com.jaquisoft.jaquisms.core.gateway.RestHeartbeatRequest
 import com.jaquisoft.jaquisms.core.gateway.RestHeartbeatResponse
 import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
@@ -37,6 +38,9 @@ interface DeviceApi {
         @Path("deviceId") deviceId: String,
         @Body body: UpdateDeviceRequest,
     ): Response<DeviceEnvelope>
+
+    @DELETE("devices/{deviceId}")
+    suspend fun delete(@Path("deviceId") deviceId: String): Response<DeleteDeviceResponse>
 
     @POST("devices/{deviceId}/pause")
     suspend fun pause(@Path("deviceId") deviceId: String): Response<DeviceEnvelope>

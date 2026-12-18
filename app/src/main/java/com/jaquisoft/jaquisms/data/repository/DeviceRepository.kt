@@ -113,6 +113,14 @@ class DeviceRepository @Inject constructor(
         }
     }
 
+    suspend fun delete(deviceId: String): ApiResult<Unit> {
+        val api = provider.deviceApi()
+        return when (val result = apiCall(json) { api.delete(deviceId) }) {
+            is ApiResult.Success -> ApiResult.Success(Unit)
+            is ApiResult.Failure -> result
+        }
+    }
+
     suspend fun revokeSessions(deviceId: String): ApiResult<Int> {
         val api = provider.deviceApi()
         return when (val result = apiCall(json) { api.revokeSessions(deviceId) }) {

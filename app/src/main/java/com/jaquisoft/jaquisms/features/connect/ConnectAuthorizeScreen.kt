@@ -73,13 +73,29 @@ data class ConnectAuthorizeUiState(
     val devicesError: AppErrorCode? = null,
     val selectedDeviceId: String? = null,
     val selectedSimId: String? = null,
+    val linkedDeviceId: String? = null,
     val canManage: Boolean = false,
+    val canManageDevices: Boolean = false,
     val authorizing: Boolean = false,
     val authorizeError: AppErrorCode? = null,
+    val resumingDeviceId: String? = null,
+    val resumeDeviceError: AppErrorCode? = null,
     val pendingRequestId: String? = null,
 ) {
+    val activeDevices: List<DeviceSummary>
+        get() = ConnectDeviceSelection.activeDevices(devices)
+
     val selectedDevice: DeviceSummary?
-        get() = devices.firstOrNull { it.id == selectedDeviceId }
+        get() = activeDevices.firstOrNull { it.id == selectedDeviceId }
+
+    val pausedDevice: DeviceSummary?
+        get() = devices.firstOrNull { it.status == DeviceStatus.PAUSED && it.id == linkedDeviceId }
+            ?: devices.firstOrNull { it.status == DeviceStatus.PAUSED }
+
+    val blockedDevice: DeviceSummary?
+        get() = devices.firstOrNull {
+            (it.status == DeviceStatus.REVOKED || it.status == DeviceStatus.DISABLED) && it.id == linkedDeviceId
+        } ?: devices.firstOrNull { it.status == DeviceStatus.REVOKED || it.status == DeviceStatus.DISABLED }
 
     val availableSims: List<DeviceSim>
         get() = selectedDevice?.sims?.filter { it.isAvailable && it.isEnabled }.orEmpty()
@@ -106,10 +122,12 @@ class ConnectAuthorizeViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             session.state.collect { auth ->
+                val permissions = (auth as? AuthState.Authenticated)
+                    ?.activeAccount?.role?.permissions().orEmpty()
                 _state.update {
                     it.copy(
-                        canManage = auth is AuthState.Authenticated &&
-                            CONNECT_PERMISSION in auth.activeAccount.role.permissions(),
+                        canManage = CONNECT_PERMISSION in permissions,
+                        canManageDevices = DEVICES_MANAGE_PERMISSION in permissions,
                     )
                 }
             }
@@ -166,16 +184,20 @@ class ConnectAuthorizeViewModel @Inject constructor(
                 val list = result.value
                 _state.update { current ->
                     val linkedId = deviceContext.link.value?.deviceId
-                    val preferredId = current.selectedDeviceId?.takeIf { id -> list.any { it.id == id } }
-                        ?: list.firstOrNull { it.id == linkedId }?.id
-                        ?: list.firstOrNull { it.status == DeviceStatus.ACTIVE }?.id
-                        ?: list.firstOrNull()?.id
+                    val preferredId = ConnectDeviceSelection.preferredDeviceId(
+                        devices = list,
+                        currentSelectedId = current.selectedDeviceId,
+                        linkedDeviceId = linkedId,
+                    )
                     val preferred = list.firstOrNull { it.id == preferredId }
                     current.copy(
                         devicesLoading = false,
                         devices = list,
+                        linkedDeviceId = linkedId,
                         selectedDeviceId = preferredId,
                         selectedSimId = preferredSimId(preferred, current.selectedSimId),
+                        authorizeError = null,
+                        resumeDeviceError = null,
                     )
                 }
             }
@@ -188,7 +210,7 @@ class ConnectAuthorizeViewModel @Inject constructor(
 
     fun selectDevice(deviceId: String) {
         _state.update { current ->
-            val device = current.devices.firstOrNull { it.id == deviceId } ?: return@update current
+            val device = current.activeDevices.firstOrNull { it.id == deviceId } ?: return@update current
             current.copy(
                 selectedDeviceId = deviceId,
                 selectedSimId = preferredSimId(device),
@@ -209,11 +231,17 @@ class ConnectAuthorizeViewModel @Inject constructor(
             _state.update { it.copy(invalidFlow = true) }
             return
         }
-        val deviceId = current.selectedDeviceId
-        if (deviceId == null) {
-            _state.update { it.copy(authorizeError = AppErrorCode.CONNECT_DEVICE_NOT_AUTHORIZED) }
+        val selected = current.selectedDevice
+        if (selected == null) {
+            val error = if (current.blockedDevice != null) {
+                AppErrorCode.CONNECT_DEVICE_REVOKED
+            } else {
+                AppErrorCode.CONNECT_DEVICE_NOT_AUTHORIZED
+            }
+            _state.update { it.copy(authorizeError = error) }
             return
         }
+        val deviceId = selected.id
         val simId = current.selectedSimId
         viewModelScope.launch {
             _state.update { it.copy(authorizing = true, authorizeError = null) }
@@ -238,8 +266,31 @@ class ConnectAuthorizeViewModel @Inject constructor(
                     }
                 }
 
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(authorizing = false, authorizeError = result.error.code)
+                    }
+                    if (result.error.code in DEVICE_STATE_ERRORS) {
+                        loadDevices()
+                    }
+                }
+            }
+        }
+    }
+
+    fun resumeDevice(deviceId: String) {
+        val current = _state.value
+        if (current.resumingDeviceId != null || !current.canManageDevices) return
+        viewModelScope.launch {
+            _state.update { it.copy(resumingDeviceId = deviceId, resumeDeviceError = null) }
+            when (val result = devices.resume(deviceId)) {
+                is ApiResult.Success -> {
+                    _state.update { it.copy(resumingDeviceId = null, resumeDeviceError = null) }
+                    loadDevices()
+                }
+
                 is ApiResult.Failure -> _state.update {
-                    it.copy(authorizing = false, authorizeError = result.error.code)
+                    it.copy(resumingDeviceId = null, resumeDeviceError = result.error.code)
                 }
             }
         }
@@ -266,6 +317,13 @@ class ConnectAuthorizeViewModel @Inject constructor(
             ?: sims.firstOrNull { it.isDefault }?.id
             ?: sims.first().id
     }
+
+    private companion object {
+        val DEVICE_STATE_ERRORS = setOf(
+            AppErrorCode.CONNECT_DEVICE_NOT_AUTHORIZED,
+            AppErrorCode.CONNECT_DEVICE_REVOKED,
+        )
+    }
 }
 
 @Composable
@@ -274,6 +332,7 @@ fun ConnectAuthorizeScreen(
     onAuthorized: (String) -> Unit,
     onRestart: () -> Unit,
     onRegisterDevice: () -> Unit,
+    onManageDevices: () -> Unit,
     viewModel: ConnectAuthorizeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -356,6 +415,8 @@ fun ConnectAuthorizeScreen(
                             onChangeSim = { showSimPicker = true },
                             onRetryDevices = viewModel::refreshDevices,
                             onRegisterDevice = onRegisterDevice,
+                            onManageDevices = onManageDevices,
+                            onResumeDevice = viewModel::resumeDevice,
                             onAuthorize = viewModel::authorize,
                             onRestart = {
                                 viewModel.restart()
@@ -384,7 +445,7 @@ fun ConnectAuthorizeScreen(
     if (showDevicePicker) {
         ConnectPickerDialog(
             title = stringResource(R.string.connect_authorize_device_pick),
-            options = state.devices.map { it.id to it.name },
+            options = state.activeDevices.map { it.id to it.name },
             selectedId = state.selectedDeviceId,
             icon = true,
             onSelect = {
@@ -423,6 +484,8 @@ private fun AuthorizeContent(
     onChangeSim: () -> Unit,
     onRetryDevices: () -> Unit,
     onRegisterDevice: () -> Unit,
+    onManageDevices: () -> Unit,
+    onResumeDevice: (String) -> Unit,
     onAuthorize: () -> Unit,
     onRestart: () -> Unit,
 ) {
@@ -457,14 +520,75 @@ private fun AuthorizeContent(
             )
 
             state.selectedDevice == null -> {
-                Text(
-                    text = stringResource(R.string.connect_authorize_device_required),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                val paused = state.pausedDevice
+                val blocked = state.blockedDevice
+                when {
+                    paused != null -> {
+                        Text(
+                            text = stringResource(R.string.connect_authorize_device_paused, paused.name),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                        if (state.canManageDevices) {
+                            PrimaryActionButton(
+                                text = stringResource(
+                                    if (state.resumingDeviceId == paused.id) {
+                                        R.string.connect_authorize_resuming_device
+                                    } else {
+                                        R.string.connect_authorize_resume_device
+                                    },
+                                ),
+                                onClick = { onResumeDevice(paused.id) },
+                                enabled = state.resumingDeviceId == null,
+                                loading = state.resumingDeviceId == paused.id,
+                            )
+                        } else {
+                            Text(
+                                text = stringResource(R.string.connect_authorize_resume_permission_required),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        state.resumeDeviceError?.let { error ->
+                            Spacer(Modifier.height(Spacing.sm))
+                            InlineError(text = error.message())
+                        }
+                    }
+
+                    blocked != null -> {
+                        Text(
+                            text = stringResource(R.string.connect_authorize_device_revoked, blocked.name),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(Spacing.xs))
+                        Text(
+                            text = stringResource(R.string.connect_authorize_device_revoked_help),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                        PrimaryActionButton(
+                            text = stringResource(R.string.connect_authorize_register_device),
+                            onClick = onRegisterDevice,
+                        )
+                    }
+
+                    else -> {
+                        Text(
+                            text = stringResource(R.string.connect_authorize_device_required),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Spacer(Modifier.height(Spacing.sm))
+                        PrimaryActionButton(
+                            text = stringResource(R.string.connect_authorize_register_device),
+                            onClick = onRegisterDevice,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(Spacing.sm))
-                PrimaryActionButton(
-                    text = stringResource(R.string.connect_authorize_register_device),
-                    onClick = onRegisterDevice,
+                SecondaryActionButton(
+                    text = stringResource(R.string.connect_authorize_manage_devices),
+                    onClick = onManageDevices,
                 )
             }
 
@@ -479,12 +603,12 @@ private fun AuthorizeContent(
                             style = MaterialTheme.typography.titleSmall,
                         )
                         Text(
-                            text = stringResource(R.string.connect_authorize_default_device),
+                            text = stringResource(R.string.connect_authorize_active_device),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (state.devices.size > 1) {
+                    if (state.activeDevices.size > 1) {
                         TextButton(onClick = onChangeDevice) {
                             Text(stringResource(R.string.connect_authorize_device_pick))
                         }

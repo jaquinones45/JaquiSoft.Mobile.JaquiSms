@@ -38,6 +38,7 @@ import com.jaquisoft.jaquisms.domain.model.ConnectSimRef
 import com.jaquisoft.jaquisms.features.auth.message
 
 const val CONNECT_PERMISSION = "connect:manage"
+const val DEVICES_MANAGE_PERMISSION = "devices:manage"
 
 @Composable
 fun ConnectConnectionStatus.label(): String = when (this) {

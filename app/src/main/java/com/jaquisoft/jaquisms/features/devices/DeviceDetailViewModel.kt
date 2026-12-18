@@ -39,6 +39,7 @@ data class DeviceDetailUiState(
     val notice: Int? = null,
     val localEngineAvailable: Boolean = false,
     val engineEnabled: Boolean = true,
+    val deleted: Boolean = false,
 )
 
 @HiltViewModel
@@ -149,6 +150,24 @@ class DeviceDetailViewModel @Inject constructor(
                             device = result.value,
                         )
                     }
+                }
+
+                is ApiResult.Failure -> _state.update {
+                    it.copy(busy = false, error = result.error.code)
+                }
+            }
+        }
+    }
+
+    fun delete() {
+        if (_state.value.busy) return
+        if (_state.value.device?.status != DeviceStatus.REVOKED) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, error = null) }
+            when (val result = devices.delete(deviceId)) {
+                is ApiResult.Success -> {
+                    if (_state.value.isCurrentDevice) registration.unlinkLocally()
+                    _state.update { it.copy(busy = false, deleted = true) }
                 }
 
                 is ApiResult.Failure -> _state.update {

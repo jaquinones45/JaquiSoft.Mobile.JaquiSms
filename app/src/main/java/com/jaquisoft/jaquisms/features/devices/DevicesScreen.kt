@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jaquisoft.jaquisms.R
 import com.jaquisoft.jaquisms.core.designsystem.DetailScaffold
@@ -71,6 +72,11 @@ fun DevicesScreen(
     var showFilters by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<DeviceSummary?>(null) }
     var revoking by remember { mutableStateOf<DeviceSummary?>(null) }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.load()
+        onPauseOrDispose { }
+    }
 
     state.notice?.let { notice ->
         val text = stringResource(notice)

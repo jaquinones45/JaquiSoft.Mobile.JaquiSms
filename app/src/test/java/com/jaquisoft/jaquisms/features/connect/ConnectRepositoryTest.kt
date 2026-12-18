@@ -342,4 +342,22 @@ class ConnectRepositoryTest {
         assertEquals(AppErrorCode.CONNECT_SERVICE_UNAVAILABLE, failures[7].code)
         assertTrue(failures[7].retryable)
     }
+
+    @Test
+    fun `connect device state errors map to dedicated codes`() = runBlocking {
+        enqueue(409, """{"code":"CONNECT_DEVICE_REVOKED","message":"Phone revoked"}""")
+        enqueue(403, """{"code":"CONNECT_DEVICE_NOT_AUTHORIZED","message":"Phone not in account"}""")
+
+        val revoked = repository.authorize(code = "ABCD-EFGH", deviceId = "dev_revoked")
+        val missing = repository.authorize(code = "ABCD-EFGH", deviceId = "dev_missing")
+
+        assertEquals(
+            AppErrorCode.CONNECT_DEVICE_REVOKED,
+            (revoked as ApiResult.Failure).error.code,
+        )
+        assertEquals(
+            AppErrorCode.CONNECT_DEVICE_NOT_AUTHORIZED,
+            (missing as ApiResult.Failure).error.code,
+        )
+    }
 }

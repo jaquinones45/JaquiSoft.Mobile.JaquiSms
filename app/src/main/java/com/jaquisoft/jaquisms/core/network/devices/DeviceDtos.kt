@@ -124,6 +124,14 @@ data class DevicesResponse(
 data class DeviceEnvelope(val device: DeviceDto)
 
 @Serializable
+data class DeleteDeviceResponse(
+    val deleted: Boolean = false,
+    val deviceId: String = "",
+    val simsDeleted: Int = 0,
+    val sessionsDeleted: Int = 0,
+)
+
+@Serializable
 data class DeviceDetailResponse(
     val device: DeviceDto,
     val sims: List<DeviceSimDto> = emptyList(),

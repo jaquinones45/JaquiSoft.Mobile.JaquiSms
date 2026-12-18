@@ -54,6 +54,7 @@ import com.jaquisoft.jaquisms.features.integrations.tone
 fun DeviceDetailScreen(
     onBack: () -> Unit,
     onOpenApiKey: (String) -> Unit,
+    onDeleted: () -> Unit,
     viewModel: DeviceDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -61,7 +62,12 @@ fun DeviceDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     var editing by remember { mutableStateOf(false) }
     var revoking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     var copied by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) onDeleted()
+    }
 
     state.notice?.let { notice ->
         val text = stringResource(notice)
@@ -213,28 +219,44 @@ fun DeviceDetailScreen(
                             }
                         }
 
+                        if (state.error != null) {
+                            Spacer(Modifier.height(Spacing.md))
+                            Text(
+                                text = state.error!!.message(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+
                         if (state.canManage) {
                             Spacer(Modifier.height(Spacing.xl))
                             Row {
-                                if (device.status == DeviceStatus.PAUSED) {
-                                    TextButton(onClick = viewModel::resume, enabled = !state.busy) {
-                                        Text(stringResource(R.string.device_resume))
+                                if (device.status == DeviceStatus.REVOKED) {
+                                    TextButton(onClick = { deleting = true }, enabled = !state.busy) {
+                                        Text(
+                                            text = stringResource(R.string.device_delete),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
                                     }
-                                } else if (device.status != DeviceStatus.REVOKED) {
-                                    TextButton(onClick = viewModel::pause, enabled = !state.busy) {
-                                        Text(stringResource(R.string.device_pause))
+                                } else {
+                                    if (device.status == DeviceStatus.PAUSED) {
+                                        TextButton(onClick = viewModel::resume, enabled = !state.busy) {
+                                            Text(stringResource(R.string.device_resume))
+                                        }
+                                    } else {
+                                        TextButton(onClick = viewModel::pause, enabled = !state.busy) {
+                                            Text(stringResource(R.string.device_pause))
+                                        }
                                     }
-                                }
-                                TextButton(onClick = { editing = true }, enabled = !state.busy) {
-                                    Text(stringResource(R.string.device_edit))
-                                }
-                                if (viewModel.canRecoverCredentials()) {
-                                    TextButton(onClick = viewModel::recoverCredentials, enabled = !state.busy) {
-                                        Text(stringResource(R.string.device_recover_credentials))
+                                    TextButton(onClick = { editing = true }, enabled = !state.busy) {
+                                        Text(stringResource(R.string.device_edit))
                                     }
-                                }
-                                Spacer(Modifier.weight(1f))
-                                if (device.status != DeviceStatus.REVOKED) {
+                                    if (viewModel.canRecoverCredentials()) {
+                                        TextButton(onClick = viewModel::recoverCredentials, enabled = !state.busy) {
+                                            Text(stringResource(R.string.device_recover_credentials))
+                                        }
+                                    }
+                                    Spacer(Modifier.weight(1f))
                                     TextButton(onClick = { revoking = true }, enabled = !state.busy) {
                                         Text(
                                             text = stringResource(R.string.device_revoke),
@@ -267,6 +289,30 @@ fun DeviceDetailScreen(
                 },
             )
         }
+    }
+
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { deleting = false },
+            title = { Text(stringResource(R.string.device_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.device_delete_confirm_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.delete()
+                    deleting = false
+                }) {
+                    Text(
+                        text = stringResource(R.string.device_delete),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            },
+        )
     }
 
     if (revoking) {

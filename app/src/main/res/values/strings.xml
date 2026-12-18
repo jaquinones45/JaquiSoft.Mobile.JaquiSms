@@ -574,6 +574,9 @@
     <string name="device_paused_notice">Device paused.</string>
     <string name="device_resumed_notice">Device resumed.</string>
     <string name="device_revoked_notice">Device revoked.</string>
+    <string name="device_delete">Delete device</string>
+    <string name="device_delete_confirm_title">Delete device?</string>
+    <string name="device_delete_confirm_body">The revoked device, its SIMs and its sessions will be removed from this account. SMS and audit history is preserved and the installation can be registered again. This action cannot be undone.</string>
     <string name="device_renamed_notice">Device name updated.</string>
     <string name="device_status_pending">Pending</string>
     <string name="device_status_active">Active</string>
@@ -1601,6 +1604,14 @@
     <string name="connect_authorize_sim_pick">Change SIM</string>
     <string name="connect_authorize_device_required">You need an active registered phone to link JaquiLead.</string>
     <string name="connect_authorize_register_device">Register phone</string>
+    <string name="connect_authorize_active_device">Active phone</string>
+    <string name="connect_authorize_device_paused">Phone %1$s is paused. Resume it to use it for linking.</string>
+    <string name="connect_authorize_device_revoked">Phone %1$s was revoked and cannot be used for linking.</string>
+    <string name="connect_authorize_device_revoked_help">Register or choose another active phone for this account in JaquiSMS.</string>
+    <string name="connect_authorize_resume_device">Resume phone</string>
+    <string name="connect_authorize_resuming_device">Resuming...</string>
+    <string name="connect_authorize_resume_permission_required">Your role cannot resume phones. Ask an account administrator to resume it.</string>
+    <string name="connect_authorize_manage_devices">Manage phones</string>
     <string name="connect_authorize_no_sim">No SIM available on this phone</string>
     <string name="connect_authorize_default_device">The phone configured in this app is used by default.</string>
     <string name="connect_authorize_note">When you authorize, a request is sent to the administrator of your JaquiLead account. No passwords, API keys or secrets are shared.</string>

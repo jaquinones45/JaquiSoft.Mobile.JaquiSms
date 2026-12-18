@@ -574,6 +574,9 @@
     <string name="device_paused_notice">Dispositivo pausado.</string>
     <string name="device_resumed_notice">Dispositivo reanudado.</string>
     <string name="device_revoked_notice">Dispositivo revocado.</string>
+    <string name="device_delete">Eliminar dispositivo</string>
+    <string name="device_delete_confirm_title">¿Eliminar dispositivo?</string>
+    <string name="device_delete_confirm_body">El dispositivo revocado, sus SIMs y sus sesiones se eliminarán de esta cuenta. El historial de SMS y auditoría se conserva y la instalación podrá registrarse de nuevo. Esta acción no se puede deshacer.</string>
     <string name="device_renamed_notice">Nombre del dispositivo actualizado.</string>
     <string name="device_status_pending">Pendiente</string>
     <string name="device_status_active">Activo</string>
@@ -1601,6 +1604,14 @@
     <string name="connect_authorize_sim_pick">Cambiar SIM</string>
     <string name="connect_authorize_device_required">Necesitas un teléfono registrado y activo para vincular JaquiLead.</string>
     <string name="connect_authorize_register_device">Registrar teléfono</string>
+    <string name="connect_authorize_active_device">Teléfono activo</string>
+    <string name="connect_authorize_device_paused">El teléfono %1$s está pausado. Reanúdalo para usarlo en la vinculación.</string>
+    <string name="connect_authorize_device_revoked">El teléfono %1$s fue revocado y no se puede usar para vincular.</string>
+    <string name="connect_authorize_device_revoked_help">Registra o elige otro teléfono activo de esta cuenta en JaquiSMS.</string>
+    <string name="connect_authorize_resume_device">Reanudar teléfono</string>
+    <string name="connect_authorize_resuming_device">Reanudando...</string>
+    <string name="connect_authorize_resume_permission_required">Tu rol no permite reanudar teléfonos. Pide a un administrador de la cuenta que lo reanude.</string>
+    <string name="connect_authorize_manage_devices">Gestionar teléfonos</string>
     <string name="connect_authorize_no_sim">Sin SIM disponible en este teléfono</string>
     <string name="connect_authorize_default_device">Se usará el teléfono configurado en esta app.</string>
     <string name="connect_authorize_note">Al autorizar, se envía una solicitud al administrador de tu cuenta de JaquiLead. No se comparten contraseñas, claves API ni secretos.</string>

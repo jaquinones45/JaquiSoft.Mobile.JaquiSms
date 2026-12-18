@@ -157,6 +157,7 @@ fun JaquiSmsNavHost(
                     }
                 },
                 onRegisterDevice = { navController.navigate(Routes.DEVICE_REGISTRATION) },
+                onManageDevices = { navController.navigate(Routes.DEVICES) },
             )
         }
         composable(
@@ -374,6 +375,7 @@ fun JaquiSmsNavHost(
                 onOpenApiKey = { apiKeyId ->
                     navController.navigate(Routes.apiKeyDetail(apiKeyId))
                 },
+                onDeleted = { navController.popBackStack() },
             )
         }
         composable(
