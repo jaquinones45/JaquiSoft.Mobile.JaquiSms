@@ -23,6 +23,16 @@ class ConnectLinksTest {
     }
 
     @Test
+    fun `accepts generated 54 char QR token in https link`() {
+        val generatedToken = "jqc_t" + "a".repeat(24) + "s" + "b".repeat(24)
+        assertEquals(54, generatedToken.length)
+        val raw = "https://$host/connect?token=$generatedToken"
+        assertEquals(generatedToken, ConnectLinkParser.extractTokenFromUrl(raw))
+        assertEquals(generatedToken, ConnectLinkParser.extractIdentifier(raw))
+        assertEquals(generatedToken, ConnectLinkParser.extractIdentifier(generatedToken))
+    }
+
+    @Test
     fun `rejects http links`() {
         val raw = "http://$host/connect?token=$validToken"
         assertNull(ConnectLinkParser.extractTokenFromUrl(raw))
@@ -36,6 +46,7 @@ class ConnectLinksTest {
             "https://$host.evil.com/connect?token=$validToken",
             "https://evil-$host/connect?token=$validToken",
             "https://jaquisms.api.jaquisoft.com/connect?token=$validToken",
+            "https://www.$host/connect?token=$validToken",
             "https://$host@evil.com/connect?token=$validToken",
             "https://jaquisms.jaquisoft.com.evil.com/connect?token=$validToken",
         )
